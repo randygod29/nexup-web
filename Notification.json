@@ -1,0 +1,77 @@
+{
+  "name": "Notification",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "Email del usuario destinatario"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "application_received",
+        "application_accepted",
+        "application_rejected",
+        "task_assigned",
+        "work_submitted",
+        "work_approved",
+        "work_rejected",
+        "payment_received",
+        "new_message",
+        "new_review",
+        "task_deadline",
+        "system"
+      ],
+      "description": "Tipo de notificación"
+    },
+    "title": {
+      "type": "string",
+      "description": "Título de la notificación"
+    },
+    "message": {
+      "type": "string",
+      "description": "Mensaje de la notificación"
+    },
+    "read": {
+      "type": "boolean",
+      "default": false
+    },
+    "task_id": {
+      "type": "string",
+      "description": "ID de la tarea relacionada (opcional)"
+    },
+    "task_title": {
+      "type": "string",
+      "description": "Título de la tarea relacionada"
+    },
+    "from_user_email": {
+      "type": "string",
+      "description": "Email del usuario que generó la notificación"
+    },
+    "from_user_name": {
+      "type": "string",
+      "description": "Nombre del usuario que generó la notificación"
+    },
+    "action_url": {
+      "type": "string",
+      "description": "URL para la acción de la notificación"
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "amount": {
+          "type": "number"
+        },
+        "rating": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  "required": [
+    "user_email",
+    "type",
+    "title",
+    "message"
+  ]
+}
