@@ -68,7 +68,7 @@ export const CATEGORIES = [
     ],
   },
   {
-    value: "data",
+    value: "data_entry",
     label: "Datos",
     icon: "📊",
     color: "bg-cyan-100 text-cyan-700 border-cyan-200",
@@ -177,6 +177,10 @@ export const CATEGORIES = [
 export const CATEGORY_MAP = Object.fromEntries(
   CATEGORIES.map(cat => [cat.value, cat])
 );
+
+// Backwards compatibility: data → data_entry
+CATEGORY_MAP['data'] = CATEGORY_MAP['data_entry'];
+CATEGORY_MAP['research'] = CATEGORY_MAP['data_entry'];
 
 // Mapa plano de todas las subcategorías
 export const SUBCATEGORY_MAP = Object.fromEntries(

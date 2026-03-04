@@ -42,22 +42,7 @@ import {
   ShieldAlert
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-
-const categories = [
-  { value: "engineering", label: "Ingeniería" },
-  { value: "programming", label: "Programación" },
-  { value: "design", label: "Diseño" },
-  { value: "data_entry", label: "Entrada de Datos" },
-  { value: "translation", label: "Traducción" },
-  { value: "writing", label: "Redacción" },
-  { value: "research", label: "Investigación" },
-  { value: "marketing", label: "Marketing" },
-  { value: "video", label: "Video" },
-  { value: "audio", label: "Audio" },
-  { value: "legal", label: "Legal" },
-  { value: "finance", label: "Finanzas" },
-  { value: "other", label: "Otro" },
-];
+import { CATEGORIES, getSubcategories } from "@/utils/categories";
 
 const confidentialityLevels = [
   { value: "public", label: "Público", description: "Cualquiera puede ver todos los detalles" },
@@ -361,9 +346,9 @@ export default function PostTask() {
                         <SelectValue placeholder="Selecciona categoría" />
                       </SelectTrigger>
                       <SelectContent>
-                        {categories.map(cat => (
+                        {CATEGORIES.map(cat => (
                           <SelectItem key={cat.value} value={cat.value}>
-                            {cat.label}
+                            {cat.icon} {cat.label}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -396,13 +381,31 @@ export default function PostTask() {
 
                 <div className="space-y-2">
                   <Label>Subcategoría <span className="text-slate-400 font-normal">(opcional)</span></Label>
-                  <input
-                    type="text"
-                    placeholder="Ej: React, Diseño de logos, Traducción técnica..."
-                    value={formData.subcategory}
-                    onChange={(e) => updateField('subcategory', e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
+                  {formData.category && getSubcategories(formData.category).length > 0 ? (
+                    <Select
+                      value={formData.subcategory}
+                      onValueChange={(value) => updateField('subcategory', value)}
+                    >
+                      <SelectTrigger className="h-10">
+                        <SelectValue placeholder="Selecciona subcategoría" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {getSubcategories(formData.category).map(sub => (
+                          <SelectItem key={sub.value} value={sub.value}>
+                            {sub.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <input
+                      type="text"
+                      placeholder="Ej: React, Diseño de logos, Traducción técnica..."
+                      value={formData.subcategory}
+                      onChange={(e) => updateField('subcategory', e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  )}
                 </div>
 
                 <div className="flex justify-end">

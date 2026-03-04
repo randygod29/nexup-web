@@ -253,30 +253,18 @@ export default function ApplicantReviewModal({
 
             {/* ── Cover Letter ── */}
             <div>
-              {/* Tarifa propuesta */}
-              {applicant.proposed_amount != null && (
-                <div className="p-3 bg-blue-50 border border-blue-100 rounded-xl flex items-center justify-between">
-                  <span className="text-sm font-medium text-blue-800 flex items-center gap-1.5">
-                    <DollarSign className="w-4 h-4" />
-                    Tarifa propuesta
-                  </span>
-                  <div className="text-right">
-                    <span className="text-lg font-bold text-blue-700">${applicant.proposed_amount}</span>
-                    {applicant.task_payment_amount && applicant.proposed_amount !== applicant.task_payment_amount && (
-                      <p className={`text-xs ${applicant.proposed_amount < applicant.task_payment_amount ? 'text-green-600' : 'text-amber-600'}`}>
-                        {applicant.proposed_amount < applicant.task_payment_amount
-                          ? `$${(applicant.task_payment_amount - applicant.proposed_amount).toFixed(0)} menos que el publicado`
-                          : `$${(applicant.proposed_amount - applicant.task_payment_amount).toFixed(0)} más que el publicado`}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
-
               <h4 className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-1.5">
                 <FileText className="w-4 h-4 text-blue-500" />
                 Carta de Presentación
               </h4>
+              {applicant.proposed_amount && (
+                <div className="flex items-center gap-2 mb-3 p-3 bg-green-50 border border-green-100 rounded-xl">
+                  <DollarSign className="w-4 h-4 text-green-600" />
+                  <span className="text-sm text-green-800">
+                    Tarifa propuesta: <strong>${applicant.proposed_amount}</strong>
+                  </span>
+                </div>
+              )}
               {applicant.cover_letter ? (
                 <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
                   <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">

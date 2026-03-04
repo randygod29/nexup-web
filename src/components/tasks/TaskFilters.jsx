@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
-import { CATEGORIES_FOR_FILTER } from "@/utils/categories";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -31,8 +30,7 @@ import {
   Calendar,
   FileText,
 } from "lucide-react";
-
-const categories = CATEGORIES_FOR_FILTER;
+import { CATEGORIES_FOR_FILTER } from "@/utils/categories";
 
 const sortOptions = [
   { value: "newest", label: "Más recientes" },
@@ -112,9 +110,9 @@ export default function TaskFilters({ filters, onFilterChange, onReset }) {
             <SelectValue placeholder="Categoría" />
           </SelectTrigger>
           <SelectContent>
-            {categories.map(cat => (
+            {CATEGORIES_FOR_FILTER.map(cat => (
               <SelectItem key={cat.value} value={cat.value}>
-                {cat.icon ? `${cat.icon} ${cat.label}` : cat.label}
+                {cat.icon} {cat.label}
               </SelectItem>
             ))}
           </SelectContent>

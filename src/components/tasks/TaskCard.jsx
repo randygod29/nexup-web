@@ -14,7 +14,6 @@ import {
   Heart,
   FileText,
   Users,
-  ChevronRight,
 } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
@@ -146,6 +145,11 @@ export default function TaskCard({
         {task.category && (
           <Badge className={`${getCategoryColor(task.category)} border font-normal`}>
             {getCategoryIcon(task.category)} {getCategoryLabel(task.category)}
+          </Badge>
+        )}
+        {task.subcategory && (
+          <Badge variant="outline" className="text-slate-500 border-slate-200 font-normal text-xs">
+            {task.subcategory}
           </Badge>
         )}
         {task.skills_required?.slice(0, compact ? 2 : 3).map((skill, i) => (

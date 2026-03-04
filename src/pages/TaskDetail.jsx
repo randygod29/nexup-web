@@ -66,38 +66,7 @@ import {
   CheckCheck,
   Pencil,
 } from "lucide-react";
-
-const categoryColors = {
-  engineering: "bg-orange-100 text-orange-700",
-  programming: "bg-blue-100 text-blue-700",
-  design: "bg-pink-100 text-pink-700",
-  data_entry: "bg-slate-100 text-slate-700",
-  translation: "bg-green-100 text-green-700",
-  writing: "bg-purple-100 text-purple-700",
-  research: "bg-cyan-100 text-cyan-700",
-  marketing: "bg-rose-100 text-rose-700",
-  video: "bg-red-100 text-red-700",
-  audio: "bg-amber-100 text-amber-700",
-  legal: "bg-indigo-100 text-indigo-700",
-  finance: "bg-emerald-100 text-emerald-700",
-  other: "bg-gray-100 text-gray-700",
-};
-
-const categoryLabels = {
-  engineering: "Ingeniería",
-  programming: "Programación",
-  design: "Diseño",
-  data_entry: "Entrada de Datos",
-  translation: "Traducción",
-  writing: "Escritura",
-  research: "Investigación",
-  marketing: "Marketing",
-  video: "Video",
-  audio: "Audio",
-  legal: "Legal",
-  finance: "Finanzas",
-  other: "Otro",
-};
+import { getCategoryColor, getCategoryLabel, getCategoryIcon } from "@/utils/categories";
 
 const statusLabels = {
   open: "Abierta",
@@ -676,8 +645,8 @@ export default function TaskDetail() {
             <CardContent className="p-6">
               <div className="flex items-start justify-between gap-4 mb-4">
                 <div>
-                  <Badge className={categoryColors[task.category]}>
-                    {categoryLabels[task.category]}
+                  <Badge className={`${getCategoryColor(task.category)} border`}>
+                    {getCategoryIcon(task.category)} {getCategoryLabel(task.category)}
                   </Badge>
                   <h1 className="text-2xl font-bold text-slate-900 mt-2">{task.title}</h1>
                 </div>
