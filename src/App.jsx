@@ -8,7 +8,7 @@ import Layout from './Layout';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import BrowseTasks from './pages/BrowseTasks';
-import BrowsePerformers from './pages/BrowsePerformers';
+import Browseperformers from './pages/Browseperformers';
 import TaskDetail from './pages/TaskDetail';
 import PostTask from './pages/PostTask';
 import Dashboard from './pages/Dashboard';
