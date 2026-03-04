@@ -81,8 +81,8 @@ function App() {
           } />
 
           <Route path="/performers" element={
-            <PublicRoute pageName="BrowsePerformers">
-              <BrowsePerformers />
+            <PublicRoute pageName="Browseperformers">
+              <Browseperformers />
             </PublicRoute>
           } />
 
