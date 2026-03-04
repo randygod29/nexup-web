@@ -39,8 +39,7 @@ import {
   Loader2,
   AlertTriangle,
   Copy,
-  Pencil,
-  Briefcase,
+  Pencil
 } from "lucide-react";
 
 const agreementTemplates = [
@@ -122,6 +121,13 @@ const statusColors = {
   revoked: "bg-red-100 text-red-700",
 };
 
+const statusLabels = {
+  pending: "Pendiente",
+  signed: "Firmado",
+  expired: "Expirado",
+  revoked: "Revocado",
+};
+
 export default function Agreements() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -195,8 +201,8 @@ export default function Agreements() {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
         <FileText className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-        <h2 className="text-2xl font-bold text-slate-900 mb-2">Sign in to view agreements</h2>
-        <Button onClick={() => base44.auth.redirectToLogin()}>Sign In</Button>
+        <h2 className="text-2xl font-bold text-slate-900 mb-2">Inicia sesión para ver tus acuerdos</h2>
+        <Button onClick={() => base44.auth.redirectToLogin()}>Iniciar Sesión</Button>
       </div>
     );
   }
@@ -208,7 +214,7 @@ export default function Agreements() {
         <div>
           <h1 className="text-3xl font-bold text-slate-900">Acuerdos y NDAs</h1>
           <p className="mt-2 text-slate-600">
-            Consulta los acuerdos que has firmado y gestiona tus plantillas
+            Gestiona tus acuerdos firmados y plantillas de NDA
           </p>
         </div>
         {company && (
@@ -222,7 +228,7 @@ export default function Agreements() {
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="bg-slate-100 mb-6">
           <TabsTrigger value="my-agreements">Mis Acuerdos</TabsTrigger>
-          {company && <TabsTrigger value="templates">Plantillas NDA</TabsTrigger>}
+          {company && <TabsTrigger value="templates">Mis Plantillas</TabsTrigger>}
           <TabsTrigger value="library">Biblioteca</TabsTrigger>
         </TabsList>
 
@@ -232,9 +238,9 @@ export default function Agreements() {
             <Card className="border-slate-200/60">
               <CardContent className="py-16 text-center">
                 <FileText className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-                <h3 className="text-lg font-semibold text-slate-900 mb-2">Sin acuerdos firmados</h3>
+                <h3 className="text-lg font-semibold text-slate-900 mb-2">Sin Acuerdos Aún</h3>
                 <p className="text-slate-600">
-                  Los NDAs que firmes al aplicar a tareas aparecerán aquí
+                  Los acuerdos que firmes para tareas aparecerán aquí
                 </p>
               </CardContent>
             </Card>
@@ -245,37 +251,30 @@ export default function Agreements() {
                   <CardContent className="p-6">
                     <div className="flex items-start justify-between">
                       <div className="flex items-start gap-4">
-                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
-                          agreement.type === 'nda' ? 'bg-amber-100' : 'bg-blue-100'
-                        }`}>
-                          {agreement.type === 'nda' ? (
-                            <Lock className="w-6 h-6 text-amber-600" />
-                          ) : (
-                            <FileText className="w-6 h-6 text-blue-600" />
-                          )}
+                        <div className="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center">
+                          <Lock className="w-6 h-6 text-amber-600" />
                         </div>
                         <div>
-                          <h3 className="font-semibold text-slate-900">{agreement.title}</h3>
+                          <h3 className="font-semibold text-slate-900">
+                            {agreement.task_title || agreement.title || 'Acuerdo de Confidencialidad'}
+                          </h3>
                           <p className="text-sm text-slate-600 mt-1">
-                            {agreement.type === 'nda' ? 'Acuerdo de Confidencialidad' : 'Acuerdo de Servicio'}
+                            {agreement.company_name || 'Empresa'} • NDA
                           </p>
+                          {agreement.task_id && (
+                            <p className="text-xs text-slate-400 mt-1">Tarea ID: {agreement.task_id}</p>
+                          )}
                           {agreement.signed_at && (
                             <p className="text-xs text-slate-500 mt-2 flex items-center gap-1">
                               <CheckCircle className="w-3 h-3 text-green-500" />
                               Firmado el {format(new Date(agreement.signed_at), "d 'de' MMMM, yyyy", { locale: es })}
                             </p>
                           )}
-                          {agreement.task_id && (
-                            <p className="text-xs text-slate-400 mt-1 flex items-center gap-1">
-                              <Briefcase className="w-3 h-3" />
-                              Tarea ID: {agreement.task_id}
-                            </p>
-                          )}
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
-                        <Badge className={statusColors[agreement.status] || 'bg-slate-100 text-slate-600'}>
-                          {agreement.status === 'signed' ? 'Firmado' : agreement.status === 'pending' ? 'Pendiente' : agreement.status}
+                        <Badge className={statusColors[agreement.status] || statusColors.pending}>
+                          {statusLabels[agreement.status] || agreement.status}
                         </Badge>
                         <Button
                           variant="outline"
@@ -297,16 +296,16 @@ export default function Agreements() {
           )}
         </TabsContent>
 
-        {/* Company Templates */}
+        {/* Plantillas de Empresa */}
         {company && (
           <TabsContent value="templates">
             {companyTemplates.length === 0 ? (
               <Card className="border-slate-200/60">
                 <CardContent className="py-16 text-center">
                   <Shield className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold text-slate-900 mb-2">Sin plantillas creadas</h3>
+                  <h3 className="text-lg font-semibold text-slate-900 mb-2">Sin Plantillas Creadas</h3>
                   <p className="text-slate-600 mb-4">
-                    Crea plantillas NDA para usar al publicar tareas confidenciales
+                    Crea plantillas de NDA para usar al publicar tareas confidenciales
                   </p>
                   <Button onClick={() => setShowTemplateDialog(true)}>
                     <Plus className="w-4 h-4 mr-2" />
@@ -325,19 +324,17 @@ export default function Agreements() {
                         </div>
                         <div className="flex-1">
                           <h3 className="font-semibold text-slate-900">{template.title}</h3>
-                          <p className="text-sm text-slate-600 mt-1 capitalize">
-                            {template.type?.replace(/_/g, ' ')} Template
-                          </p>
+                          <p className="text-sm text-slate-600 mt-1">Plantilla NDA</p>
                         </div>
                       </div>
                       <div className="flex gap-2 mt-4">
                         <Button variant="outline" size="sm" className="flex-1">
                           <Pencil className="w-4 h-4 mr-1" />
-                          Edit
+                          Editar
                         </Button>
                         <Button variant="outline" size="sm" className="flex-1">
                           <Copy className="w-4 h-4 mr-1" />
-                          Duplicate
+                          Duplicar
                         </Button>
                       </div>
                     </CardContent>
@@ -348,20 +345,14 @@ export default function Agreements() {
           </TabsContent>
         )}
 
-        {/* Biblioteca */}
+        {/* Biblioteca de Plantillas */}
         <TabsContent value="library">
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
             {agreementTemplates.map(template => (
               <Card key={template.id} className="border-slate-200/60 hover:shadow-lg transition-shadow">
                 <CardHeader>
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-2 ${
-                    template.type === 'nda' ? 'bg-amber-100' : 'bg-blue-100'
-                  }`}>
-                    {template.type === 'nda' ? (
-                      <Lock className="w-6 h-6 text-amber-600" />
-                    ) : (
-                      <FileText className="w-6 h-6 text-blue-600" />
-                    )}
+                  <div className="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center mb-2">
+                    <Lock className="w-6 h-6 text-amber-600" />
                   </div>
                   <CardTitle className="text-lg">{template.title}</CardTitle>
                   <CardDescription>{template.description}</CardDescription>
@@ -378,7 +369,7 @@ export default function Agreements() {
                       }}
                     >
                       <Eye className="w-4 h-4 mr-1" />
-                      Preview
+                      Vista Previa
                     </Button>
                     {company && (
                       <Button
@@ -386,7 +377,7 @@ export default function Agreements() {
                         className="flex-1"
                         onClick={() => handleUseTemplate(template)}
                       >
-                        Use Template
+                        Usar
                       </Button>
                     )}
                   </div>
@@ -397,29 +388,29 @@ export default function Agreements() {
         </TabsContent>
       </Tabs>
 
-      {/* Create/Edit Template Dialog */}
+      {/* Crear Plantilla Dialog */}
       <Dialog open={showTemplateDialog} onOpenChange={setShowTemplateDialog}>
         <DialogContent className="sm:max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Create Agreement Template</DialogTitle>
+            <DialogTitle>Crear Plantilla de Acuerdo</DialogTitle>
             <DialogDescription>
-              Create a reusable template for your task agreements
+              Crea una plantilla reutilizable para tus acuerdos de tareas
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label>Template Name</Label>
+              <Label>Nombre de la Plantilla</Label>
               <Input
-                placeholder="e.g., Standard NDA for Design Tasks"
+                placeholder="Ej: NDA estándar para tareas de diseño"
                 value={selectedTemplate?.title || ''}
                 onChange={(e) => setSelectedTemplate(prev => ({ ...prev, title: e.target.value }))}
               />
             </div>
             <div className="space-y-2">
-              <Label>Agreement Content</Label>
+              <Label>Contenido del Acuerdo</Label>
               <Textarea
-                placeholder="Enter the full agreement text..."
+                placeholder="Escribe el texto completo del acuerdo..."
                 value={selectedTemplate?.content || ''}
                 onChange={(e) => setSelectedTemplate(prev => ({ ...prev, content: e.target.value }))}
                 rows={15}
@@ -430,7 +421,7 @@ export default function Agreements() {
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowTemplateDialog(false)}>
-              Cancel
+              Cancelar
             </Button>
             <Button
               onClick={() => createTemplateMutation.mutate({
@@ -444,33 +435,36 @@ export default function Agreements() {
               {createTemplateMutation.isPending ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Saving...
+                  Guardando...
                 </>
               ) : (
-                'Save Template'
+                'Guardar Plantilla'
               )}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Preview Dialog */}
+      {/* Vista Previa Dialog */}
       <Dialog open={showPreviewDialog} onOpenChange={setShowPreviewDialog}>
         <DialogContent className="sm:max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{previewAgreement?.title}</DialogTitle>
+            <DialogTitle>
+              {previewAgreement?.task_title || previewAgreement?.title || 'Acuerdo de Confidencialidad'}
+            </DialogTitle>
             <DialogDescription>
-              {previewAgreement?.type === 'nda' ? 'Non-Disclosure Agreement' : 'Service Agreement'}
+              {previewAgreement?.company_name ? `${previewAgreement.company_name} • ` : ''}NDA
+              {previewAgreement?.signed_at && ` • Firmado el ${format(new Date(previewAgreement.signed_at), "d 'de' MMMM, yyyy", { locale: es })}`}
             </DialogDescription>
           </DialogHeader>
 
           <div className="bg-slate-50 rounded-xl p-6 text-sm text-slate-700 whitespace-pre-wrap font-mono">
-            {previewAgreement?.content}
+            {previewAgreement?.nda_text || previewAgreement?.content || 'Sin contenido disponible'}
           </div>
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowPreviewDialog(false)}>
-              Close
+              Cerrar
             </Button>
           </DialogFooter>
         </DialogContent>

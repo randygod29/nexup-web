@@ -137,22 +137,6 @@ const paymentStatusColors = {
 };
 // ======================================
 
-const getDefaultNdaText = (companyName) => `ACUERDO DE CONFIDENCIALIDAD (NDA)
-
-Este Acuerdo se celebra entre ${companyName} ("Parte Divulgadora") y el performer firmante ("Parte Receptora").
-
-1. Información Confidencial. La Parte Receptora reconoce que puede recibir información confidencial, incluyendo sin limitación: estrategias de negocio, datos técnicos, diseños, información de clientes, datos financieros y cualquier otra información que la Parte Divulgadora designe como confidencial.
-
-2. No Divulgación. La Parte Receptora se compromete a mantener toda la Información Confidencial en estricta confidencialidad y no divulgarla a terceros sin el consentimiento previo por escrito de la Parte Divulgadora.
-
-3. Uso Permitido. La Parte Receptora utilizará la Información Confidencial únicamente para cumplir con las obligaciones establecidas en la tarea contratada.
-
-4. Plazo. Este Acuerdo tendrá vigencia de dos (2) años a partir de la fecha de firma.
-
-5. Ley Aplicable. Este Acuerdo se regirá por las leyes aplicables en México.
-
-Al aceptar este acuerdo, el firmante confirma que ha leído, entendido y acepta todos los términos y condiciones establecidos.`;
-
 export default function TaskDetail() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -165,12 +149,13 @@ export default function TaskDetail() {
 
   const [showApplyDialog, setShowApplyDialog] = useState(false);
   const [showNdaDialog, setShowNdaDialog] = useState(false);
-  const [ndaRead, setNdaRead] = useState(false);
   const [showReviewDialog, setShowReviewDialog] = useState(false);
   const [showDeliverDialog, setShowDeliverDialog] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [showPaymentBanner, setShowPaymentBanner] = useState(paymentResult === 'success');
   const [coverLetter, setCoverLetter] = useState('');
+  const [proposedAmount, setProposedAmount] = useState('');
+  const [ndaRead, setNdaRead] = useState(false);
   const [ndaAccepted, setNdaAccepted] = useState(false);
   const fileInputRef = useRef(null);
 
@@ -245,31 +230,11 @@ export default function TaskDetail() {
   const applyMutation = useMutation({
     mutationFn: async (applicationData) => {
       const result = await base44.entities.TaskApplication.create(applicationData);
-
-      // Si hay NDA firmado, crear registro en agreements
-      if (applicationData.nda_signed) {
-        try {
-          const ndaContent = task?.custom_nda_text || getDefaultNdaText(task?.company_name || 'la empresa');
-          await base44.entities.Agreement.create({
-            type: 'nda',
-            title: `NDA — ${task?.title}`,
-            content: ndaContent,
-            performer_email: user?.email,
-            company_id: task?.company_id,
-            task_id: taskId,
-            status: 'signed',
-            signed_at: applicationData.nda_signed_at,
-            is_template: false,
-          });
-        } catch (err) {
-          console.error('Error guardando acuerdo NDA:', err);
-        }
-      }
-
+      
       // Notificar a la empresa que alguien aplicó
       try {
         await NotificationService.taskApplication(
-          task?.created_by,
+          task?.created_by, // El creador de la tarea
           task?.title,
           profile?.[0]?.display_name || user?.full_name,
           taskId
@@ -277,7 +242,7 @@ export default function TaskDetail() {
       } catch (error) {
         console.error('Error enviando notificación:', error);
       }
-
+      
       return result;
     },
     onSuccess: () => {
@@ -299,6 +264,7 @@ export default function TaskDetail() {
       performer_email: user?.email,
       performer_name: profile?.[0]?.display_name || user?.full_name,
       cover_letter: coverLetter,
+      proposed_amount: proposedAmount ? parseFloat(proposedAmount) : null,
       status: 'pending',
       nda_signed: task?.requires_nda ? ndaAccepted : false,
       nda_signed_at: task?.requires_nda && ndaAccepted ? new Date().toISOString() : null,
@@ -1340,6 +1306,23 @@ export default function TaskDetail() {
                 rows={5}
               />
             </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Tu Tarifa Propuesta (opcional)</label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-medium">$</span>
+                <input
+                  type="number"
+                  placeholder={`Precio publicado: $${task?.payment_amount || 0}`}
+                  value={proposedAmount}
+                  onChange={(e) => setProposedAmount(e.target.value)}
+                  className="w-full pl-7 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  min="0"
+                  step="0.01"
+                />
+              </div>
+              <p className="text-xs text-slate-500">Deja vacío para aceptar el precio publicado</p>
+            </div>
           </div>
 
           <DialogFooter>
@@ -1365,58 +1348,90 @@ export default function TaskDetail() {
       </Dialog>
 
       {/* NDA Dialog */}
-      <Dialog open={showNdaDialog} onOpenChange={(open) => { setShowNdaDialog(open); if (!open) setNdaRead(false); }}>
-        <DialogContent className="sm:max-w-2xl max-h-[85vh] flex flex-col">
-          <DialogHeader className="flex-shrink-0">
+      <Dialog open={showNdaDialog} onOpenChange={setShowNdaDialog}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <FileText className="w-5 h-5 text-amber-600" />
+              <FileText className="w-5 h-5" />
               Acuerdo de Confidencialidad (NDA)
             </DialogTitle>
             <DialogDescription>
-              Lee el acuerdo completo antes de aceptar. No podrás deshacer esta acción.
+              Lee el acuerdo completo antes de continuar con tu aplicación
             </DialogDescription>
           </DialogHeader>
 
-          {/* Texto del NDA — scrolleable */}
-          <div className="flex-1 overflow-y-auto my-4 bg-slate-50 rounded-xl border border-slate-200">
-            <div className="p-6 text-sm text-slate-700 whitespace-pre-wrap leading-relaxed font-mono">
-              {task?.custom_nda_text || getDefaultNdaText(task?.company_name || 'la empresa')}
-            </div>
+          <div className="bg-slate-50 rounded-xl p-6 text-sm text-slate-700 space-y-4 my-4 max-h-64 overflow-y-auto">
+            {task?.custom_nda_text ? (
+              <p className="whitespace-pre-wrap">{task.custom_nda_text}</p>
+            ) : (
+              <>
+                <h4 className="font-semibold text-slate-900">ACUERDO DE CONFIDENCIALIDAD</h4>
+                <p>
+                  Este Acuerdo se celebra entre {task?.company_name} ("Parte Divulgadora") y
+                  el firmante ("Parte Receptora").
+                </p>
+                <p>
+                  <strong>1. Información Confidencial.</strong> Incluye estrategias de negocio,
+                  datos técnicos, diseños, información de clientes y datos financieros.
+                </p>
+                <p>
+                  <strong>2. No Divulgación.</strong> La Parte Receptora mantendrá toda la información
+                  en estricta confidencialidad.
+                </p>
+                <p>
+                  <strong>3. Plazo.</strong> Este Acuerdo tendrá vigencia de dos (2) años.
+                </p>
+              </>
+            )}
           </div>
 
-          {/* Checkbox de confirmación */}
-          <div className="flex-shrink-0 space-y-4">
-            <label className="flex items-start gap-3 cursor-pointer group p-3 rounded-xl border border-slate-200 hover:border-blue-300 hover:bg-blue-50/50 transition-colors">
-              <input
-                type="checkbox"
-                checked={ndaRead}
-                onChange={(e) => setNdaRead(e.target.checked)}
-                className="mt-0.5 w-4 h-4 accent-blue-600 cursor-pointer flex-shrink-0"
-              />
-              <span className="text-sm text-slate-700">
-                He leído y entiendo completamente este Acuerdo de Confidencialidad. Acepto cumplir con todos sus términos en nombre de <strong>{user?.email}</strong>.
-              </span>
+          <div className="flex items-start gap-3 p-4 bg-amber-50 border border-amber-200 rounded-xl">
+            <input
+              type="checkbox"
+              id="ndaRead"
+              checked={ndaRead}
+              onChange={(e) => setNdaRead(e.target.checked)}
+              className="mt-0.5 w-4 h-4 accent-blue-600 cursor-pointer"
+            />
+            <label htmlFor="ndaRead" className="text-sm text-amber-900 cursor-pointer">
+              He leído y entiendo el Acuerdo de Confidencialidad. Acepto sus términos y condiciones.
             </label>
-
-            <DialogFooter className="gap-3">
-              <Button variant="outline" onClick={() => { setShowNdaDialog(false); setNdaRead(false); }}>
-                Cancelar
-              </Button>
-              <Button
-                disabled={!ndaRead}
-                onClick={() => {
-                  setNdaAccepted(true);
-                  setShowNdaDialog(false);
-                  setNdaRead(false);
-                  setShowApplyDialog(true);
-                }}
-                className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50"
-              >
-                <CheckCircle className="w-4 h-4 mr-2" />
-                Firmar y Continuar
-              </Button>
-            </DialogFooter>
           </div>
+
+          <DialogFooter className="flex-col sm:flex-row gap-3">
+            <Button variant="outline" onClick={() => { setShowNdaDialog(false); setNdaRead(false); }} className="sm:flex-1">
+              Cancelar
+            </Button>
+            <Button
+              disabled={!ndaRead}
+              onClick={async () => {
+                setNdaAccepted(true);
+                setShowNdaDialog(false);
+                setShowApplyDialog(true);
+                // Registrar firma en agreements
+                try {
+                  const ndaText = task?.custom_nda_text || `ACUERDO DE CONFIDENCIALIDAD\n\nEntre ${task?.company_name} ("Parte Divulgadora") y el firmante ("Parte Receptora").\n\n1. Información Confidencial: Incluye estrategias de negocio, datos técnicos, diseños, información de clientes y datos financieros.\n2. No Divulgación: La Parte Receptora mantendrá toda la información en estricta confidencialidad.\n3. Plazo: Este Acuerdo tendrá vigencia de dos (2) años.`;
+                  await base44.entities.Agreement.create({
+                    task_id: taskId,
+                    task_title: task?.title,
+                    performer_email: user?.email,
+                    performer_name: profile?.[0]?.display_name || user?.full_name,
+                    company_email: task?.created_by,
+                    company_name: task?.company_name,
+                    nda_text: ndaText,
+                    signed_at: new Date().toISOString(),
+                    status: 'signed',
+                  });
+                } catch (err) {
+                  console.error('Error registrando NDA:', err);
+                }
+              }}
+              className="sm:flex-1 bg-blue-600 hover:bg-blue-700"
+            >
+              <CheckCircle className="w-4 h-4 mr-2" />
+              Firmar y Continuar
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 

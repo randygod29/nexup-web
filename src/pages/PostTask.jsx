@@ -39,8 +39,7 @@ import {
   Loader2,
   CheckCircle,
   AlertTriangle,
-  ShieldAlert,
-  FileText,
+  ShieldAlert
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -86,13 +85,14 @@ export default function PostTask() {
     description: '',
     detailed_requirements: '',
     category: '',
+    subcategory: '',
+    custom_nda_text: '',
     estimated_hours: '',
     payment_amount: '',
     deadline: null,
     skills_required: [],
     confidentiality_level: 'public',
     requires_nda: false,
-    custom_nda_text: '',
     is_urgent: false,
     boost_level: 'none',
   });
@@ -394,6 +394,17 @@ export default function PostTask() {
                   </div>
                 </div>
 
+                <div className="space-y-2">
+                  <Label>Subcategoría <span className="text-slate-400 font-normal">(opcional)</span></Label>
+                  <input
+                    type="text"
+                    placeholder="Ej: React, Diseño de logos, Traducción técnica..."
+                    value={formData.subcategory}
+                    onChange={(e) => updateField('subcategory', e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
                 <div className="flex justify-end">
                   <Button
                     onClick={() => setStep(2)}
@@ -572,22 +583,15 @@ export default function PostTask() {
                 </div>
 
                 {formData.requires_nda && (
-                  <div className="space-y-2 pl-1">
-                    <Label className="flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-slate-400" />
-                      Texto del NDA
-                      <span className="text-slate-400 font-normal">(opcional — se usa el estándar si lo dejas vacío)</span>
-                    </Label>
+                  <div className="space-y-2">
+                    <Label>Texto del NDA <span className="text-slate-400 font-normal">(opcional — si lo dejas vacío se usa el NDA estándar de NECSUP)</span></Label>
                     <Textarea
-                      placeholder={`Ej: Este acuerdo es entre ${'{empresa}'} y el performer contratado. La información compartida durante la ejecución de esta tarea es estrictamente confidencial y no podrá ser divulgada a terceros por un período de 2 años...`}
+                      placeholder="Escribe aquí el texto personalizado de tu acuerdo de confidencialidad..."
                       value={formData.custom_nda_text}
                       onChange={(e) => updateField('custom_nda_text', e.target.value)}
-                      rows={5}
+                      rows={6}
                       className="text-sm"
                     />
-                    <p className="text-xs text-slate-400">
-                      Si dejas este campo vacío, se usará el NDA estándar de NECSUP.
-                    </p>
                   </div>
                 )}
 

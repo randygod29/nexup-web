@@ -1,291 +1,254 @@
-// supabase/functions/send-email/index.ts
-// Edge Function para envío de emails transaccionales via Resend
-//
-// Variables de entorno requeridas (Supabase Dashboard → Settings → Edge Functions → Secrets):
-//   RESEND_API_KEY   → re_xxxxxxxxxxxx  (obtenido en resend.com → API Keys)
-//   FROM_EMAIL       → notificaciones@tudominio.com  (dominio verificado en Resend)
-//   APP_URL          → https://tu-app.vercel.app  (URL base de la app)
-//
-// Tipos de email soportados (campo `type` en el body):
-//   task_application      → empresa recibe aviso de nueva aplicación
-//   application_accepted  → performer sabe que fue aceptado
-//   application_rejected  → performer sabe que no fue seleccionado
-//   payment_received      → performer recibe pago liberado
-//   new_message           → usuario recibe aviso de mensaje nuevo
-//   task_completed        → empresa recibe aviso de entrega del performer
-//   task_approved         → performer sabe que su trabajo fue aprobado
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
+const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
+const APP_URL = Deno.env.get("APP_URL") || "https://nexsup.vercel.app";
+const FROM_EMAIL = "NECSUP <no-reply@nexsup.vercel.app>";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// ─── HELPERS ───────────────────────────────────────────────────────────────────
-
-function baseTemplate(content: string, preheader = ""): string {
+// ============================================================
+// HTML BASE TEMPLATE
+// ============================================================
+function baseTemplate(content: string, previewText: string): string {
   return `<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NECSUP</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>${previewText}</title>
 </head>
 <body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
-  ${preheader ? `<span style="display:none;max-height:0;overflow:hidden;">${preheader}</span>` : ''}
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:32px 16px;">
-    <tr>
-      <td align="center">
-        <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
-          <!-- Logo / Header -->
-          <tr>
-            <td style="background:linear-gradient(135deg,#1e40af,#7c3aed);border-radius:16px 16px 0 0;padding:28px 32px;text-align:center;">
-              <span style="font-size:24px;font-weight:800;color:#fff;letter-spacing:-0.5px;">⚡ NECSUP</span>
-              <p style="color:#bfdbfe;font-size:13px;margin:4px 0 0;">Tu plataforma de micro-tareas</p>
-            </td>
-          </tr>
-          <!-- Body -->
-          <tr>
-            <td style="background:#ffffff;border-radius:0 0 16px 16px;padding:32px;color:#1e293b;">
-              ${content}
-            </td>
-          </tr>
-          <!-- Footer -->
-          <tr>
-            <td style="padding:20px 0;text-align:center;">
-              <p style="color:#94a3b8;font-size:12px;margin:0;">
-                © ${new Date().getFullYear()} NECSUP · Plataforma de micro-tareas<br/>
-                <a href="${Deno.env.get("APP_URL") || ""}/notifications" style="color:#6366f1;text-decoration:none;">Gestionar notificaciones</a>
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:40px 0;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08);">
+        <!-- Header -->
+        <tr>
+          <td style="background:linear-gradient(135deg,#1e40af,#3b82f6);padding:32px 40px;text-align:center;">
+            <span style="font-size:28px;font-weight:800;color:#ffffff;letter-spacing:-0.5px;">NEC<span style="color:#93c5fd;">SUP</span></span>
+            <p style="color:#bfdbfe;margin:6px 0 0;font-size:13px;">La plataforma de micro-tareas</p>
+          </td>
+        </tr>
+        <!-- Content -->
+        <tr>
+          <td style="padding:40px;">
+            ${content}
+          </td>
+        </tr>
+        <!-- Footer -->
+        <tr>
+          <td style="background:#f8fafc;padding:24px 40px;border-top:1px solid #e2e8f0;text-align:center;">
+            <p style="color:#94a3b8;font-size:12px;margin:0;">
+              © 2026 NECSUP · <a href="${APP_URL}" style="color:#3b82f6;text-decoration:none;">nexsup.vercel.app</a>
+            </p>
+            <p style="color:#cbd5e1;font-size:11px;margin:8px 0 0;">
+              Recibiste este email porque tienes una cuenta en NECSUP.
+            </p>
+          </td>
+        </tr>
+      </table>
+    </td></tr>
   </table>
 </body>
 </html>`;
 }
 
-function btn(text: string, url: string, color = "#2563eb"): string {
-  return `<a href="${url}" style="display:inline-block;background:${color};color:#fff;font-weight:600;font-size:14px;padding:12px 24px;border-radius:8px;text-decoration:none;margin-top:20px;">${text}</a>`;
+function ctaButton(text: string, url: string): string {
+  return `<div style="text-align:center;margin:28px 0;">
+    <a href="${url}" style="display:inline-block;background:#2563eb;color:#ffffff;font-weight:600;font-size:15px;padding:14px 32px;border-radius:10px;text-decoration:none;">
+      ${text}
+    </a>
+  </div>`;
 }
 
-function highlight(label: string, value: string): string {
-  return `<tr>
-    <td style="padding:8px 0;font-size:14px;color:#64748b;">${label}</td>
-    <td style="padding:8px 0;font-size:14px;font-weight:600;color:#1e293b;">${value}</td>
-  </tr>`;
+function infoBox(content: string, color = "#eff6ff", border = "#3b82f6"): string {
+  return `<div style="background:${color};border-left:4px solid ${border};border-radius:8px;padding:16px 20px;margin:20px 0;">
+    ${content}
+  </div>`;
 }
 
-// ─── TEMPLATES ─────────────────────────────────────────────────────────────────
+// ============================================================
+// EMAIL TEMPLATES
+// ============================================================
 
-function templates(appUrl: string): Record<string, (d: Record<string, string>) => { subject: string; html: string }> {
-  return {
+const templates: Record<string, (data: Record<string, string>) => { subject: string; html: string }> = {
 
-    task_application: (d) => ({
-      subject: `Nueva aplicación: ${d.task_title}`,
-      html: baseTemplate(`
-        <h2 style="margin:0 0 8px;font-size:22px;font-weight:700;">📥 Nueva aplicación recibida</h2>
-        <p style="color:#64748b;margin:0 0 24px;font-size:15px;">Alguien quiere trabajar en tu tarea.</p>
-        <table cellpadding="0" cellspacing="0" style="width:100%;background:#f8fafc;border-radius:12px;padding:16px 20px;margin-bottom:8px;">
-          <tbody>
-            ${highlight("Tarea", d.task_title)}
-            ${highlight("Performer", d.applicant_name)}
-            ${highlight("Email", d.applicant_email)}
-            ${d.proposed_amount ? highlight("Tarifa propuesta", `$${d.proposed_amount} MXN`) : ''}
-          </tbody>
-        </table>
-        ${d.cover_letter ? `<div style="margin-top:16px;padding:16px;background:#f0f9ff;border-left:3px solid #3b82f6;border-radius:0 8px 8px 0;">
-          <p style="font-size:13px;color:#64748b;margin:0 0 6px;font-weight:600;">CARTA DE PRESENTACIÓN</p>
-          <p style="font-size:14px;color:#334155;margin:0;line-height:1.6;">${d.cover_letter}</p>
-        </div>` : ''}
-        ${btn("Ver aplicación →", `${appUrl}/task/${d.task_id}`)}
-      `, `${d.applicant_name} quiere trabajar en "${d.task_title}"`),
-    }),
+  // 1. Nueva aplicación recibida (→ empresa)
+  task_application: (d) => ({
+    subject: `Nueva aplicación: ${d.taskTitle}`,
+    html: baseTemplate(`
+      <h2 style="color:#1e293b;font-size:22px;margin:0 0 8px;">Nueva aplicación recibida 📩</h2>
+      <p style="color:#64748b;font-size:15px;margin:0 0 24px;">Alguien está interesado en tu tarea.</p>
+      ${infoBox(`
+        <p style="margin:0;font-weight:600;color:#1e40af;font-size:15px;">${d.taskTitle}</p>
+        <p style="margin:6px 0 0;color:#3b82f6;font-size:14px;">Aplicante: <strong>${d.applicantName}</strong></p>
+      `)}
+      <p style="color:#475569;font-size:14px;line-height:1.7;">
+        <strong>${d.applicantName}</strong> acaba de aplicar a tu tarea. Revisa su perfil y carta de presentación para decidir si es el candidato ideal.
+      </p>
+      ${ctaButton("Ver aplicación", `${APP_URL}/task/${d.taskId}`)}
+    `, `Nueva aplicación de ${d.applicantName}`),
+  }),
 
-    application_accepted: (d) => ({
-      subject: `¡Tu aplicación fue aceptada! — ${d.task_title}`,
-      html: baseTemplate(`
-        <h2 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#16a34a;">🎉 ¡Aplicación aceptada!</h2>
-        <p style="color:#64748b;margin:0 0 24px;font-size:15px;">Fuiste seleccionado para esta tarea. ¡Es hora de ponerse a trabajar!</p>
-        <table cellpadding="0" cellspacing="0" style="width:100%;background:#f0fdf4;border-radius:12px;padding:16px 20px;margin-bottom:8px;">
-          <tbody>
-            ${highlight("Tarea", d.task_title)}
-            ${highlight("Empresa", d.company_name)}
-            ${d.payment_amount ? highlight("Monto", `$${d.payment_amount} MXN`) : ''}
-          </tbody>
-        </table>
-        <p style="font-size:14px;color:#334155;margin:16px 0 0;line-height:1.6;">
-          Revisa los detalles de la tarea y coordina con la empresa para comenzar. Recuerda entregar tu trabajo antes de la fecha límite.
-        </p>
-        ${btn("Ver tarea →", `${appUrl}/task/${d.task_id}`, "#16a34a")}
-      `, `¡Fuiste aceptado en "${d.task_title}"!`),
-    }),
+  // 2. Aplicación aceptada (→ performer)
+  application_accepted: (d) => ({
+    subject: `¡Tu aplicación fue aceptada! 🎉`,
+    html: baseTemplate(`
+      <h2 style="color:#1e293b;font-size:22px;margin:0 0 8px;">¡Felicidades, fuiste seleccionado! 🎉</h2>
+      <p style="color:#64748b;font-size:15px;margin:0 0 24px;">Tu aplicación ha sido aceptada.</p>
+      ${infoBox(`
+        <p style="margin:0;font-weight:600;color:#166534;font-size:15px;">${d.taskTitle}</p>
+        <p style="margin:6px 0 0;color:#16a34a;font-size:14px;">Empresa: <strong>${d.companyName}</strong></p>
+      `, "#f0fdf4", "#22c55e")}
+      <p style="color:#475569;font-size:14px;line-height:1.7;">
+        <strong>${d.companyName}</strong> ha seleccionado tu aplicación. Ya puedes acceder a los detalles completos de la tarea y comenzar a trabajar.
+      </p>
+      ${ctaButton("Ver tarea asignada", `${APP_URL}/task/${d.taskId}`)}
+    `, "Tu aplicación fue aceptada"),
+  }),
 
-    application_rejected: (d) => ({
-      subject: `Actualización de tu aplicación — ${d.task_title}`,
-      html: baseTemplate(`
-        <h2 style="margin:0 0 8px;font-size:22px;font-weight:700;">Tu aplicación no fue seleccionada</h2>
-        <p style="color:#64748b;margin:0 0 24px;font-size:15px;">La empresa eligió a otro performer para esta ocasión. ¡No te desanimes!</p>
-        <table cellpadding="0" cellspacing="0" style="width:100%;background:#f8fafc;border-radius:12px;padding:16px 20px;">
-          <tbody>
-            ${highlight("Tarea", d.task_title)}
-            ${highlight("Empresa", d.company_name)}
-          </tbody>
-        </table>
-        <p style="font-size:14px;color:#334155;margin:20px 0 0;line-height:1.6;">
-          Hay muchas otras oportunidades esperándote. Explora las tareas disponibles y sigue construyendo tu perfil.
-        </p>
-        ${btn("Explorar más tareas →", `${appUrl}/browse`)}
-      `, `Tu aplicación a "${d.task_title}" no fue seleccionada`),
-    }),
+  // 3. Aplicación rechazada (→ performer)
+  application_rejected: (d) => ({
+    subject: `Actualización sobre tu aplicación`,
+    html: baseTemplate(`
+      <h2 style="color:#1e293b;font-size:22px;margin:0 0 8px;">Gracias por tu interés</h2>
+      <p style="color:#64748b;font-size:15px;margin:0 0 24px;">Hay más oportunidades esperándote.</p>
+      ${infoBox(`
+        <p style="margin:0;font-weight:600;color:#92400e;font-size:15px;">${d.taskTitle}</p>
+        <p style="margin:6px 0 0;color:#b45309;font-size:14px;">Empresa: <strong>${d.companyName}</strong></p>
+      `, "#fffbeb", "#f59e0b")}
+      <p style="color:#475569;font-size:14px;line-height:1.7;">
+        Esta vez <strong>${d.companyName}</strong> optó por otro candidato. No te desanimes — hay muchas otras tareas disponibles que pueden ser perfectas para ti.
+      </p>
+      ${ctaButton("Explorar más tareas", `${APP_URL}/browse`)}
+    `, "Actualización sobre tu aplicación"),
+  }),
 
-    payment_received: (d) => ({
-      subject: `💰 Pago recibido: $${d.amount} MXN`,
-      html: baseTemplate(`
-        <h2 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#16a34a;">💰 Pago recibido</h2>
-        <p style="color:#64748b;margin:0 0 24px;font-size:15px;">Tu trabajo fue aprobado y el pago está disponible.</p>
-        <table cellpadding="0" cellspacing="0" style="width:100%;background:#f0fdf4;border-radius:12px;padding:16px 20px;">
-          <tbody>
-            ${highlight("Monto", `$${d.amount} MXN`)}
-            ${highlight("Por tarea", d.task_title)}
-            ${highlight("Empresa", d.company_name)}
-          </tbody>
-        </table>
-        <p style="font-size:14px;color:#334155;margin:20px 0 0;line-height:1.6;">
-          El monto ya está disponible en tu balance. Puedes retirarlo en cualquier momento desde tu billetera.
-        </p>
-        ${btn("Ver mi billetera →", `${appUrl}/wallet`, "#16a34a")}
-      `, `Recibiste $${d.amount} MXN por "${d.task_title}"`),
-    }),
+  // 4. Trabajo aprobado + pago enviado (→ performer)
+  task_approved: (d) => ({
+    subject: `¡Tu trabajo fue aprobado! 💰`,
+    html: baseTemplate(`
+      <h2 style="color:#1e293b;font-size:22px;margin:0 0 8px;">¡Trabajo aprobado y pago en camino! 💰</h2>
+      <p style="color:#64748b;font-size:15px;margin:0 0 24px;">Excelente trabajo completado.</p>
+      ${infoBox(`
+        <p style="margin:0;font-weight:600;color:#166534;font-size:15px;">${d.taskTitle}</p>
+        <p style="margin:6px 0 0;color:#16a34a;font-size:14px;">Empresa: <strong>${d.companyName}</strong></p>
+        ${d.amount ? `<p style="margin:6px 0 0;color:#15803d;font-size:16px;font-weight:700;">💵 $${d.amount}</p>` : ""}
+      `, "#f0fdf4", "#22c55e")}
+      <p style="color:#475569;font-size:14px;line-height:1.7;">
+        <strong>${d.companyName}</strong> ha aprobado tu entrega. El pago ha sido procesado y estará disponible en tu billetera.
+      </p>
+      ${ctaButton("Ver mi billetera", `${APP_URL}/wallet`)}
+    `, "Tu trabajo fue aprobado"),
+  }),
 
-    new_message: (d) => ({
-      subject: `Nuevo mensaje de ${d.sender_name}`,
-      html: baseTemplate(`
-        <h2 style="margin:0 0 8px;font-size:22px;font-weight:700;">💬 Tienes un mensaje nuevo</h2>
-        <p style="color:#64748b;margin:0 0 24px;font-size:15px;"><strong>${d.sender_name}</strong> te envió un mensaje.</p>
-        <div style="padding:16px 20px;background:#f8fafc;border-radius:12px;border-left:3px solid #6366f1;">
-          <p style="font-size:14px;color:#334155;margin:0;line-height:1.6;font-style:italic;">"${d.message_preview}"</p>
-        </div>
-        ${btn("Responder →", `${appUrl}/messages`, "#6366f1")}
-      `, `${d.sender_name}: ${d.message_preview}`),
-    }),
+  // 5. Tarea completada (→ empresa, para aprobar)
+  task_completed: (d) => ({
+    subject: `Entrega lista para revisar: ${d.taskTitle}`,
+    html: baseTemplate(`
+      <h2 style="color:#1e293b;font-size:22px;margin:0 0 8px;">Entrega lista para revisión 📋</h2>
+      <p style="color:#64748b;font-size:15px;margin:0 0 24px;">Tu performer ha subido el trabajo.</p>
+      ${infoBox(`
+        <p style="margin:0;font-weight:600;color:#1e40af;font-size:15px;">${d.taskTitle}</p>
+        <p style="margin:6px 0 0;color:#3b82f6;font-size:14px;">Performer: <strong>${d.performerName}</strong></p>
+      `)}
+      <p style="color:#475569;font-size:14px;line-height:1.7;">
+        <strong>${d.performerName}</strong> ha marcado la tarea como completada y subió la entrega. Revísala y apruébala para liberar el pago.
+      </p>
+      ${ctaButton("Revisar entrega", `${APP_URL}/task/${d.taskId}`)}
+    `, `Entrega lista: ${d.taskTitle}`),
+  }),
 
-    task_completed: (d) => ({
-      subject: `Entrega lista para revisar — ${d.task_title}`,
-      html: baseTemplate(`
-        <h2 style="margin:0 0 8px;font-size:22px;font-weight:700;">📦 Trabajo entregado</h2>
-        <p style="color:#64748b;margin:0 0 24px;font-size:15px;"><strong>${d.performer_name}</strong> ha marcado la tarea como completada.</p>
-        <table cellpadding="0" cellspacing="0" style="width:100%;background:#f8fafc;border-radius:12px;padding:16px 20px;">
-          <tbody>
-            ${highlight("Tarea", d.task_title)}
-            ${highlight("Performer", d.performer_name)}
-          </tbody>
-        </table>
-        <p style="font-size:14px;color:#334155;margin:20px 0 0;line-height:1.6;">
-          Revisa el trabajo entregado y apruébalo o solicita revisiones desde el detalle de la tarea.
-        </p>
-        ${btn("Revisar entrega →", `${appUrl}/task/${d.task_id}`)}
-      `, `${d.performer_name} entregó "${d.task_title}"`),
-    }),
+  // 6. Nuevo mensaje (→ destinatario)
+  new_message: (d) => ({
+    subject: `Nuevo mensaje de ${d.senderName}`,
+    html: baseTemplate(`
+      <h2 style="color:#1e293b;font-size:22px;margin:0 0 8px;">Tienes un nuevo mensaje 💬</h2>
+      <p style="color:#64748b;font-size:15px;margin:0 0 24px;">Alguien te escribió en NECSUP.</p>
+      ${infoBox(`
+        <p style="margin:0;color:#6b7280;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;">De</p>
+        <p style="margin:4px 0 0;font-weight:600;color:#1e40af;font-size:15px;">${d.senderName}</p>
+        ${d.preview ? `<p style="margin:10px 0 0;color:#374151;font-size:14px;font-style:italic;">"${d.preview}"</p>` : ""}
+      `)}
+      ${ctaButton("Responder mensaje", `${APP_URL}/messages`)}
+    `, `Mensaje de ${d.senderName}`),
+  }),
 
-    task_approved: (d) => ({
-      subject: `¡Trabajo aprobado! — ${d.task_title}`,
-      html: baseTemplate(`
-        <h2 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#16a34a;">✅ ¡Trabajo aprobado!</h2>
-        <p style="color:#64748b;margin:0 0 24px;font-size:15px;"><strong>${d.company_name}</strong> aprobó tu entrega.</p>
-        <table cellpadding="0" cellspacing="0" style="width:100%;background:#f0fdf4;border-radius:12px;padding:16px 20px;">
-          <tbody>
-            ${highlight("Tarea", d.task_title)}
-            ${highlight("Empresa", d.company_name)}
-          </tbody>
-        </table>
-        <p style="font-size:14px;color:#334155;margin:20px 0 0;line-height:1.6;">
-          El pago ha sido liberado a tu balance. ¡Excelente trabajo!
-        </p>
-        ${btn("Ver mi billetera →", `${appUrl}/wallet`, "#16a34a")}
-      `, `¡Tu trabajo en "${d.task_title}" fue aprobado!`),
-    }),
+  // 7. Invitación a equipo (→ invitado)
+  team_invitation: (d) => ({
+    subject: `Te invitaron al equipo de ${d.companyName}`,
+    html: baseTemplate(`
+      <h2 style="color:#1e293b;font-size:22px;margin:0 0 8px;">Invitación al equipo 🤝</h2>
+      <p style="color:#64748b;font-size:15px;margin:0 0 24px;">Te han invitado a colaborar.</p>
+      ${infoBox(`
+        <p style="margin:0;font-weight:600;color:#1e40af;font-size:15px;">${d.companyName}</p>
+        <p style="margin:6px 0 0;color:#3b82f6;font-size:14px;">Invitado por: <strong>${d.inviterName}</strong></p>
+        <p style="margin:6px 0 0;color:#3b82f6;font-size:14px;">Rol: <strong>${d.role}</strong></p>
+      `)}
+      <p style="color:#475569;font-size:14px;line-height:1.7;">
+        <strong>${d.inviterName}</strong> te invitó a unirte al equipo de <strong>${d.companyName}</strong>. Acepta la invitación para empezar a colaborar.
+      </p>
+      ${ctaButton("Ver invitación", `${APP_URL}/invitations`)}
+    `, `Invitación de ${d.companyName}`),
+  }),
+};
 
-  };
-}
-
-// ─── HANDLER ───────────────────────────────────────────────────────────────────
-
+// ============================================================
+// MAIN HANDLER
+// ============================================================
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
 
   try {
-    const { to, type, data } = await req.json() as {
-      to: string;
-      type: string;
-      data: Record<string, string>;
-    };
+    const { type, to, data } = await req.json();
 
-    if (!to || !type) {
+    if (!type || !to) {
       return new Response(
-        JSON.stringify({ error: "Faltan campos: to, type" }),
+        JSON.stringify({ error: "Missing required fields: type, to" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    const resendKey = Deno.env.get("RESEND_API_KEY");
-    const fromEmail = Deno.env.get("FROM_EMAIL") || "notificaciones@necsup.com";
-    const appUrl = Deno.env.get("APP_URL") || "https://necsup.com";
-
-    if (!resendKey) {
-      console.error("RESEND_API_KEY no configurado");
-      return new Response(
-        JSON.stringify({ error: "Email no configurado en el servidor" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const templateFn = templates(appUrl)[type];
+    const templateFn = templates[type];
     if (!templateFn) {
       return new Response(
-        JSON.stringify({ error: `Tipo de email desconocido: ${type}` }),
+        JSON.stringify({ error: `Unknown email type: ${type}` }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    const { subject, html } = templateFn(data);
+    const { subject, html } = templateFn(data || {});
 
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${resendKey}`,
         "Content-Type": "application/json",
+        Authorization: `Bearer ${RESEND_API_KEY}`,
       },
-      body: JSON.stringify({
-        from: `NECSUP <${fromEmail}>`,
-        to: [to],
-        subject,
-        html,
-      }),
+      body: JSON.stringify({ from: FROM_EMAIL, to, subject, html }),
     });
 
-    const resBody = await res.json();
+    const result = await res.json();
 
     if (!res.ok) {
-      console.error("Error de Resend:", resBody);
+      console.error("Resend error:", result);
       return new Response(
-        JSON.stringify({ error: "Error enviando email", detail: resBody }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        JSON.stringify({ error: result }),
+        { status: res.status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
     return new Response(
-      JSON.stringify({ success: true, id: resBody.id }),
+      JSON.stringify({ success: true, id: result.id }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
 
   } catch (err) {
-    console.error("Error en send-email:", err);
+    console.error("send-email error:", err);
     return new Response(
       JSON.stringify({ error: err.message }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
