@@ -183,6 +183,9 @@ export const base44 = {
     
     // Invitaciones a tareas
     TaskInvitation: createEntity('task_invitations'),
+
+    // Sistema de milestones
+    TaskMilestone: createEntity('task_milestones'),
     
     // Sistema de badges
     Badge: createEntity('badges'),

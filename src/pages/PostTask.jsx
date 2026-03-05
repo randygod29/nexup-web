@@ -42,7 +42,22 @@ import {
   ShieldAlert
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { CATEGORIES, getSubcategories } from "@/utils/categories";
+
+const categories = [
+  { value: "engineering", label: "Ingeniería" },
+  { value: "programming", label: "Programación" },
+  { value: "design", label: "Diseño" },
+  { value: "data_entry", label: "Entrada de Datos" },
+  { value: "translation", label: "Traducción" },
+  { value: "writing", label: "Redacción" },
+  { value: "research", label: "Investigación" },
+  { value: "marketing", label: "Marketing" },
+  { value: "video", label: "Video" },
+  { value: "audio", label: "Audio" },
+  { value: "legal", label: "Legal" },
+  { value: "finance", label: "Finanzas" },
+  { value: "other", label: "Otro" },
+];
 
 const confidentialityLevels = [
   { value: "public", label: "Público", description: "Cualquiera puede ver todos los detalles" },
@@ -80,7 +95,13 @@ export default function PostTask() {
     requires_nda: false,
     is_urgent: false,
     boost_level: 'none',
+    has_milestones: false,
   });
+
+  // Milestones locales (se crean en Supabase después de crear la tarea)
+  const [milestoneItems, setMilestoneItems] = useState([
+    { title: '', description: '', amount: '', due_date: '' },
+  ]);
 
   const { data: user } = useQuery({
     queryKey: ['currentUser'],
@@ -132,7 +153,24 @@ export default function PostTask() {
     mutationFn: async (taskData) => {
       return base44.entities.Task.create(taskData);
     },
-    onSuccess: () => {
+    onSuccess: async (createdTask) => {
+      // Si la tarea usa milestones, crearlos en Supabase
+      if (formData.has_milestones && milestoneItems.length > 0) {
+        const validMilestones = milestoneItems.filter(m => m.title && m.amount);
+        await Promise.all(
+          validMilestones.map((m, index) =>
+            base44.entities.TaskMilestone.create({
+              task_id: createdTask.id,
+              title: m.title,
+              description: m.description || null,
+              amount: Number(m.amount),
+              due_date: m.due_date || null,
+              order_index: index,
+              status: 'pending',
+            })
+          )
+        );
+      }
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       setShowSuccess(true);
       setTimeout(() => {
@@ -150,10 +188,16 @@ export default function PostTask() {
       company_verified: company?.verified,
       company_rating: company?.rating || 0,
       estimated_hours: Number(formData.estimated_hours),
-      payment_amount: Number(formData.payment_amount),
+      payment_amount: formData.has_milestones
+        ? milestoneItems.reduce((sum, m) => sum + (Number(m.amount) || 0), 0)
+        : Number(formData.payment_amount),
       deadline: formData.deadline ? format(formData.deadline, 'yyyy-MM-dd') : null,
       status: 'open',
       created_by: user?.email,
+      has_milestones: formData.has_milestones,
+      milestones_total: formData.has_milestones
+        ? milestoneItems.reduce((sum, m) => sum + (Number(m.amount) || 0), 0)
+        : 0,
     };
 
     createTaskMutation.mutate(taskData);
@@ -346,9 +390,9 @@ export default function PostTask() {
                         <SelectValue placeholder="Selecciona categoría" />
                       </SelectTrigger>
                       <SelectContent>
-                        {CATEGORIES.map(cat => (
+                        {categories.map(cat => (
                           <SelectItem key={cat.value} value={cat.value}>
-                            {cat.icon} {cat.label}
+                            {cat.label}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -381,31 +425,13 @@ export default function PostTask() {
 
                 <div className="space-y-2">
                   <Label>Subcategoría <span className="text-slate-400 font-normal">(opcional)</span></Label>
-                  {formData.category && getSubcategories(formData.category).length > 0 ? (
-                    <Select
-                      value={formData.subcategory}
-                      onValueChange={(value) => updateField('subcategory', value)}
-                    >
-                      <SelectTrigger className="h-10">
-                        <SelectValue placeholder="Selecciona subcategoría" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {getSubcategories(formData.category).map(sub => (
-                          <SelectItem key={sub.value} value={sub.value}>
-                            {sub.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <input
-                      type="text"
-                      placeholder="Ej: React, Diseño de logos, Traducción técnica..."
-                      value={formData.subcategory}
-                      onChange={(e) => updateField('subcategory', e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  )}
+                  <input
+                    type="text"
+                    placeholder="Ej: React, Diseño de logos, Traducción técnica..."
+                    value={formData.subcategory}
+                    onChange={(e) => updateField('subcategory', e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
                 </div>
 
                 <div className="flex justify-end">
@@ -498,8 +524,14 @@ export default function PostTask() {
                         value={formData.payment_amount}
                         onChange={(e) => updateField('payment_amount', e.target.value)}
                         className="h-12 pl-10"
+                        disabled={formData.has_milestones}
                       />
                     </div>
+                    {formData.has_milestones && (
+                      <p className="text-xs text-slate-500">
+                        El monto se calcula automáticamente de los entregables.
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-2">
@@ -518,13 +550,114 @@ export default function PostTask() {
                   </div>
                 </div>
 
+                {/* ── Toggle Milestones ── */}
+                <div className="flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-slate-50">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-800">Dividir en entregables</p>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Define partes del proyecto con pagos individuales por cada entregable aprobado.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={formData.has_milestones}
+                    onCheckedChange={(val) => updateField('has_milestones', val)}
+                  />
+                </div>
+
+                {/* ── Editor de milestones ── */}
+                {formData.has_milestones && (
+                  <div className="space-y-3 p-4 bg-blue-50 border border-blue-100 rounded-xl">
+                    <div className="flex items-center justify-between mb-1">
+                      <p className="text-sm font-semibold text-blue-800">Entregables del proyecto</p>
+                      <span className="text-xs text-blue-600 font-medium">
+                        Total: ${milestoneItems.reduce((s, m) => s + (Number(m.amount) || 0), 0)}
+                      </span>
+                    </div>
+
+                    {milestoneItems.map((item, index) => (
+                      <div key={index} className="bg-white rounded-lg border border-blue-100 p-3 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-blue-700">
+                            Entregable {index + 1}
+                          </span>
+                          {milestoneItems.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => setMilestoneItems(prev => prev.filter((_, i) => i !== index))}
+                              className="text-slate-400 hover:text-red-500 transition-colors"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            type="text"
+                            placeholder="Título del entregable *"
+                            value={item.title}
+                            onChange={e => setMilestoneItems(prev =>
+                              prev.map((m, i) => i === index ? { ...m, title: e.target.value } : m)
+                            )}
+                            className="col-span-2 px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                          />
+                          <input
+                            type="number"
+                            placeholder="Monto (USD) *"
+                            value={item.amount}
+                            onChange={e => setMilestoneItems(prev =>
+                              prev.map((m, i) => i === index ? { ...m, amount: e.target.value } : m)
+                            )}
+                            className="px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                          />
+                          <input
+                            type="date"
+                            value={item.due_date}
+                            onChange={e => setMilestoneItems(prev =>
+                              prev.map((m, i) => i === index ? { ...m, due_date: e.target.value } : m)
+                            )}
+                            className="px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 text-slate-600"
+                          />
+                          <input
+                            type="text"
+                            placeholder="Descripción (opcional)"
+                            value={item.description}
+                            onChange={e => setMilestoneItems(prev =>
+                              prev.map((m, i) => i === index ? { ...m, description: e.target.value } : m)
+                            )}
+                            className="col-span-2 px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                          />
+                        </div>
+                      </div>
+                    ))}
+
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setMilestoneItems(prev => [
+                        ...prev,
+                        { title: '', description: '', amount: '', due_date: '' }
+                      ])}
+                      className="w-full border-blue-200 text-blue-700 hover:bg-blue-100"
+                    >
+                      <Plus className="w-4 h-4 mr-2" />
+                      Agregar entregable
+                    </Button>
+                  </div>
+                )}
+
                 <div className="flex gap-4">
                   <Button variant="outline" onClick={() => setStep(1)}>
                     Atrás
                   </Button>
                   <Button
                     onClick={() => setStep(3)}
-                    disabled={!formData.payment_amount || !formData.estimated_hours}
+                    disabled={
+                      !formData.estimated_hours ||
+                      (formData.has_milestones
+                        ? milestoneItems.filter(m => m.title && m.amount).length === 0
+                        : !formData.payment_amount)
+                    }
                     className="flex-1 bg-blue-600 hover:bg-blue-700"
                   >
                     Continuar
