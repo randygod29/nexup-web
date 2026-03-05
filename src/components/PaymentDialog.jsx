@@ -44,7 +44,11 @@ export default function PaymentDialog({
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [error, setError] = useState(null);
 
-  const fees = StripeService.calculateFees(task?.payment_amount || 0);
+  const fees = StripeService.calculateFees(
+    task?.pricing_type === 'hourly' && task?.final_amount
+      ? task.final_amount
+      : task?.payment_amount || 0
+  );
 
   // Buscar stripe_account_id del performer para Transfer automático
   const { data: performerProfile } = useQuery({
@@ -65,7 +69,9 @@ export default function PaymentDialog({
       await StripeService.processPayment({
         taskId: task.id,
         taskTitle: task.title,
-        amount: task.payment_amount,
+        amount: task.pricing_type === 'hourly' && task.final_amount
+          ? task.final_amount
+          : task.payment_amount,
         companyEmail: companyEmail,
         performerEmail: performerEmail,
         // Solo pasar el account ID si está verificado en Stripe Connect

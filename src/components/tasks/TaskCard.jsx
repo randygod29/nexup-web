@@ -17,7 +17,38 @@ import {
 } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
-import { getCategoryColor, getCategoryLabel, getCategoryIcon } from "@/utils/categories";
+
+const categoryColors = {
+  engineering: "bg-orange-100 text-orange-700 border-orange-200",
+  programming: "bg-blue-100 text-blue-700 border-blue-200",
+  design: "bg-pink-100 text-pink-700 border-pink-200",
+  data_entry: "bg-slate-100 text-slate-700 border-slate-200",
+  translation: "bg-green-100 text-green-700 border-green-200",
+  writing: "bg-purple-100 text-purple-700 border-purple-200",
+  research: "bg-cyan-100 text-cyan-700 border-cyan-200",
+  marketing: "bg-rose-100 text-rose-700 border-rose-200",
+  video: "bg-red-100 text-red-700 border-red-200",
+  audio: "bg-amber-100 text-amber-700 border-amber-200",
+  legal: "bg-indigo-100 text-indigo-700 border-indigo-200",
+  finance: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  other: "bg-gray-100 text-gray-700 border-gray-200",
+};
+
+const categoryLabels = {
+  engineering: "Ingeniería",
+  programming: "Programación",
+  design: "Diseño",
+  data_entry: "Entrada de Datos",
+  translation: "Traducción",
+  writing: "Redacción",
+  research: "Investigación",
+  marketing: "Marketing",
+  video: "Video",
+  audio: "Audio",
+  legal: "Legal",
+  finance: "Finanzas",
+  other: "Otros",
+};
 
 const confidentialityBadge = {
   public: null,
@@ -143,13 +174,8 @@ export default function TaskCard({
       {/* Category + Skills */}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {task.category && (
-          <Badge className={`${getCategoryColor(task.category)} border font-normal`}>
-            {getCategoryIcon(task.category)} {getCategoryLabel(task.category)}
-          </Badge>
-        )}
-        {task.subcategory && (
-          <Badge variant="outline" className="text-slate-500 border-slate-200 font-normal text-xs">
-            {task.subcategory}
+          <Badge className={`${categoryColors[task.category]} border font-normal`}>
+            {categoryLabels[task.category] || task.category.replace(/_/g, ' ')}
           </Badge>
         )}
         {task.skills_required?.slice(0, compact ? 2 : 3).map((skill, i) => (
@@ -169,8 +195,14 @@ export default function TaskCard({
         <div className="flex items-center gap-1.5 text-sm">
           <DollarSign className="w-4 h-4 text-emerald-500" />
           <span className="font-semibold text-slate-900">
-            ${task.payment_amount}{task.currency && task.currency !== 'USD' ? ` ${task.currency}` : ''}
+            {task.pricing_type === 'hourly'
+              ? `$${task.hourly_rate}/hr`
+              : `$${task.payment_amount}${task.currency && task.currency !== 'USD' ? ` ${task.currency}` : ''}`
+            }
           </span>
+          {task.pricing_type === 'hourly' && (
+            <span className="text-xs text-slate-400">· ~{task.estimated_hours}h</span>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5 text-sm text-slate-600">

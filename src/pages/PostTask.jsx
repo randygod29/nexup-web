@@ -89,6 +89,8 @@ export default function PostTask() {
     custom_nda_text: '',
     estimated_hours: '',
     payment_amount: '',
+    pricing_type: 'fixed',
+    hourly_rate: '',
     deadline: null,
     skills_required: [],
     confidentiality_level: 'public',
@@ -180,6 +182,7 @@ export default function PostTask() {
   });
 
   const handleSubmit = async () => {
+    const isHourly = formData.pricing_type === 'hourly';
     const taskData = {
       ...formData,
       company_id: company?.id,
@@ -188,9 +191,13 @@ export default function PostTask() {
       company_verified: company?.verified,
       company_rating: company?.rating || 0,
       estimated_hours: Number(formData.estimated_hours),
+      pricing_type: formData.pricing_type,
+      hourly_rate: isHourly ? Number(formData.hourly_rate) : 0,
       payment_amount: formData.has_milestones
         ? milestoneItems.reduce((sum, m) => sum + (Number(m.amount) || 0), 0)
-        : Number(formData.payment_amount),
+        : isHourly
+          ? Number(formData.hourly_rate) * Number(formData.estimated_hours)
+          : Number(formData.payment_amount),
       deadline: formData.deadline ? format(formData.deadline, 'yyyy-MM-dd') : null,
       status: 'open',
       created_by: user?.email,
@@ -513,26 +520,80 @@ export default function PostTask() {
                 </div>
 
                 <div className="grid md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="payment">Monto del Pago (USD) *</Label>
-                    <div className="relative">
-                      <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                      <Input
-                        id="payment"
-                        type="number"
-                        placeholder="100"
-                        value={formData.payment_amount}
-                        onChange={(e) => updateField('payment_amount', e.target.value)}
-                        className="h-12 pl-10"
-                        disabled={formData.has_milestones}
-                      />
+                  {/* Selector tipo de precio */}
+                  <div className="md:col-span-2 space-y-2">
+                    <Label>Tipo de Precio *</Label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => updateField('pricing_type', 'fixed')}
+                        className={`flex flex-col items-center gap-1.5 p-4 rounded-xl border-2 transition-all ${
+                          formData.pricing_type === 'fixed'
+                            ? 'border-blue-600 bg-blue-50 text-blue-700'
+                            : 'border-slate-200 text-slate-600 hover:border-blue-300'
+                        }`}
+                      >
+                        <DollarSign className="w-5 h-5" />
+                        <span className="font-semibold text-sm">Precio Fijo</span>
+                        <span className="text-xs opacity-70">Monto acordado al inicio</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateField('pricing_type', 'hourly')}
+                        className={`flex flex-col items-center gap-1.5 p-4 rounded-xl border-2 transition-all ${
+                          formData.pricing_type === 'hourly'
+                            ? 'border-blue-600 bg-blue-50 text-blue-700'
+                            : 'border-slate-200 text-slate-600 hover:border-blue-300'
+                        }`}
+                      >
+                        <Clock className="w-5 h-5" />
+                        <span className="font-semibold text-sm">Por Hora</span>
+                        <span className="text-xs opacity-70">Tarifa × horas reales</span>
+                      </button>
                     </div>
-                    {formData.has_milestones && (
-                      <p className="text-xs text-slate-500">
-                        El monto se calcula automáticamente de los entregables.
-                      </p>
-                    )}
                   </div>
+
+                  {/* Campo según tipo */}
+                  {formData.pricing_type === 'fixed' ? (
+                    <div className="space-y-2">
+                      <Label htmlFor="payment">Monto del Pago (USD) *</Label>
+                      <div className="relative">
+                        <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                        <Input
+                          id="payment"
+                          type="number"
+                          placeholder="100"
+                          value={formData.payment_amount}
+                          onChange={(e) => updateField('payment_amount', e.target.value)}
+                          className="h-12 pl-10"
+                          disabled={formData.has_milestones}
+                        />
+                      </div>
+                      {formData.has_milestones && (
+                        <p className="text-xs text-slate-500">El monto se calcula de los entregables.</p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <Label htmlFor="hourly_rate">Tarifa por Hora (USD) *</Label>
+                      <div className="relative">
+                        <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                        <Input
+                          id="hourly_rate"
+                          type="number"
+                          placeholder="25"
+                          value={formData.hourly_rate}
+                          onChange={(e) => updateField('hourly_rate', e.target.value)}
+                          className="h-12 pl-10"
+                        />
+                      </div>
+                      {formData.hourly_rate && formData.estimated_hours && (
+                        <p className="text-xs text-blue-600 font-medium">
+                          Estimado: ${(Number(formData.hourly_rate) * Number(formData.estimated_hours)).toFixed(0)} USD
+                        </p>
+                      )}
+                    </div>
+                  )}
 
                   <div className="space-y-2">
                     <Label htmlFor="hours">Horas Estimadas *</Label>
@@ -656,7 +717,9 @@ export default function PostTask() {
                       !formData.estimated_hours ||
                       (formData.has_milestones
                         ? milestoneItems.filter(m => m.title && m.amount).length === 0
-                        : !formData.payment_amount)
+                        : formData.pricing_type === 'hourly'
+                          ? !formData.hourly_rate
+                          : !formData.payment_amount)
                     }
                     className="flex-1 bg-blue-600 hover:bg-blue-700"
                   >

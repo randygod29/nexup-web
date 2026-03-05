@@ -153,6 +153,8 @@ export default function TaskDetail() {
   const [showReviewDialog, setShowReviewDialog] = useState(false);
   const [showDeliverDialog, setShowDeliverDialog] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
+  const [showHoursDialog, setShowHoursDialog] = useState(false);
+  const [hoursWorkedInput, setHoursWorkedInput] = useState('');
   const [showPaymentBanner, setShowPaymentBanner] = useState(paymentResult === 'success');
   const [coverLetter, setCoverLetter] = useState('');
   const [proposedAmount, setProposedAmount] = useState('');
@@ -764,6 +766,7 @@ export default function TaskDetail() {
                   taskId={task.id}
                   isCompanyOwner={isCompanyOwner}
                   isAssignedPerformer={isAssignedPerformer}
+                  userEmail={user?.email}
                 />
               </CardContent>
             </Card>
@@ -966,16 +969,45 @@ export default function TaskDetail() {
           <Card className="border-slate-200/60 sticky top-6">
             <CardContent className="p-6">
               <div className="space-y-4 mb-6">
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-600">Presupuesto</span>
-                  <span className="text-2xl font-bold text-slate-900">${task.payment_amount || 0}</span>
-                </div>
-                {task.estimated_hours && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-600">Horas Estimadas</span>
-                    <span className="font-medium">{task.estimated_hours}h</span>
-                  </div>
+                {/* Precio según tipo */}
+                {task.pricing_type === 'hourly' ? (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-600">Tarifa por hora</span>
+                      <span className="text-2xl font-bold text-slate-900">${task.hourly_rate || 0}/hr</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-600">Horas estimadas</span>
+                      <span className="font-medium">{task.estimated_hours}h</span>
+                    </div>
+                    {task.hours_worked > 0 && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-slate-600">Horas trabajadas</span>
+                        <span className="font-semibold text-blue-700">{task.hours_worked}h</span>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+                      <span className="text-slate-600">Total estimado</span>
+                      <span className="font-bold text-emerald-700">
+                        ${((task.hours_worked || task.estimated_hours || 0) * (task.hourly_rate || 0)).toFixed(0)}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-600">Presupuesto</span>
+                      <span className="text-2xl font-bold text-slate-900">${task.payment_amount || 0}</span>
+                    </div>
+                    {task.estimated_hours && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-slate-600">Horas Estimadas</span>
+                        <span className="font-medium">{task.estimated_hours}h</span>
+                      </div>
+                    )}
+                  </>
                 )}
+
                 <div className="flex items-center justify-between">
                   <span className="text-slate-600">Estado</span>
                   <Badge className={statusColors[task.status]}>
@@ -1183,9 +1215,16 @@ export default function TaskDetail() {
 
                   {/* BOTÓN ENTREGAR TRABAJO */}
                   {canSubmitWork && (
-                    <Button 
+                    <Button
                       className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700"
-                      onClick={() => setShowDeliverDialog(true)}
+                      onClick={() => {
+                        if (task.pricing_type === 'hourly') {
+                          setHoursWorkedInput(String(task.estimated_hours || ''));
+                          setShowHoursDialog(true);
+                        } else {
+                          setShowDeliverDialog(true);
+                        }
+                      }}
                     >
                       <Send className="w-4 h-4 mr-2" />
                       Entregar Trabajo
@@ -1474,6 +1513,75 @@ export default function TaskDetail() {
           }}
         />
       )}
+
+      {/* Modal de horas trabajadas — solo para tareas por hora */}
+      <Dialog open={showHoursDialog} onOpenChange={setShowHoursDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Clock className="w-5 h-5 text-blue-600" />
+              Registrar Horas Trabajadas
+            </DialogTitle>
+            <DialogDescription>
+              Esta tarea se paga a ${task?.hourly_rate}/hr. Ingresa las horas reales que trabajaste.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-slate-700">Horas trabajadas *</label>
+              <div className="relative">
+                <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <input
+                  type="number"
+                  step="0.5"
+                  min="0.5"
+                  placeholder={String(task?.estimated_hours || '0')}
+                  value={hoursWorkedInput}
+                  onChange={e => setHoursWorkedInput(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <p className="text-xs text-slate-500">Horas estimadas: {task?.estimated_hours}h</p>
+            </div>
+            {hoursWorkedInput && (
+              <div className="p-3 bg-blue-50 border border-blue-100 rounded-lg">
+                <p className="text-sm text-blue-800">
+                  Total a cobrar:{' '}
+                  <strong className="text-blue-900">
+                    ${(Number(hoursWorkedInput) * (task?.hourly_rate || 0)).toFixed(2)}
+                  </strong>
+                  {' '}({hoursWorkedInput}h × ${task?.hourly_rate}/hr)
+                </p>
+              </div>
+            )}
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setShowHoursDialog(false)}>
+              Cancelar
+            </Button>
+            <Button
+              className="bg-blue-600 hover:bg-blue-700"
+              disabled={!hoursWorkedInput || Number(hoursWorkedInput) <= 0}
+              onClick={async () => {
+                try {
+                  await base44.entities.Task.update(task.id, {
+                    hours_worked: Number(hoursWorkedInput),
+                    final_amount: Number(hoursWorkedInput) * (task?.hourly_rate || 0),
+                    payment_amount: Number(hoursWorkedInput) * (task?.hourly_rate || 0),
+                  });
+                  queryClient.invalidateQueries({ queryKey: ['task', taskId] });
+                  setShowHoursDialog(false);
+                  setShowDeliverDialog(true);
+                } catch (err) {
+                  console.error('Error guardando horas:', err);
+                }
+              }}
+            >
+              Confirmar y continuar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Modal de entrega — componente compartido */}
       <DeliveryModal
