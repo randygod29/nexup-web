@@ -30,7 +30,23 @@ import {
   Calendar,
   FileText,
 } from "lucide-react";
-import { CATEGORIES_FOR_FILTER } from "@/utils/categories";
+
+const categories = [
+  { value: "all", label: "Todas las categorías" },
+  { value: "engineering", label: "Ingeniería" },
+  { value: "programming", label: "Programación" },
+  { value: "design", label: "Diseño" },
+  { value: "data_entry", label: "Entrada de Datos" },
+  { value: "translation", label: "Traducción" },
+  { value: "writing", label: "Redacción" },
+  { value: "research", label: "Investigación" },
+  { value: "marketing", label: "Marketing" },
+  { value: "video", label: "Video" },
+  { value: "audio", label: "Audio" },
+  { value: "legal", label: "Legal" },
+  { value: "finance", label: "Finanzas" },
+  { value: "other", label: "Otros" },
+];
 
 const sortOptions = [
   { value: "newest", label: "Más recientes" },
@@ -56,9 +72,9 @@ const proposalOptions = [
 
 const skillOptions = [
   "JavaScript", "Python", "React", "Node.js", "TypeScript", "Java", "C++",
-  "Data Analysis", "Machine Learning", "UI/UX Design", "Figma", "Adobe Suite",
-  "Content Writing", "Copywriting", "SEO", "Social Media", "Video Editing",
-  "Translation", "Research", "Excel", "SQL", "AWS", "Docker"
+  "Análisis de Datos", "Machine Learning", "UI/UX Design", "Figma", "Adobe Suite",
+  "Redacción de Contenido", "Copywriting", "SEO", "Redes Sociales", "Edición de Video",
+  "Traducción", "Investigación", "Excel", "SQL", "AWS", "Docker"
 ];
 
 export default function TaskFilters({ filters, onFilterChange, onReset }) {
@@ -87,17 +103,6 @@ export default function TaskFilters({ filters, onFilterChange, onReset }) {
 
   return (
     <div className="space-y-4">
-      {/* Barra de búsqueda */}
-      <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-        <Input
-          placeholder="Buscar por título, descripción o habilidades..."
-          value={filters.search || ''}
-          onChange={(e) => updateFilter('search', e.target.value)}
-          className="pl-12 h-12 bg-white border-slate-200 rounded-xl text-base"
-        />
-      </div>
-
       {/* Filtros inline */}
       <div className="flex flex-wrap items-center gap-3">
         {/* Categoría */}
@@ -110,9 +115,9 @@ export default function TaskFilters({ filters, onFilterChange, onReset }) {
             <SelectValue placeholder="Categoría" />
           </SelectTrigger>
           <SelectContent>
-            {CATEGORIES_FOR_FILTER.map(cat => (
+            {categories.map(cat => (
               <SelectItem key={cat.value} value={cat.value}>
-                {cat.icon} {cat.label}
+                {cat.label}
               </SelectItem>
             ))}
           </SelectContent>
@@ -276,6 +281,33 @@ export default function TaskFilters({ filters, onFilterChange, onReset }) {
               </div>
 
               {/* Confidencialidad */}
+              {/* Tipo de pago */}
+              <div className="space-y-3">
+                <Label className="text-sm font-semibold flex items-center gap-2">
+                  <DollarSign className="w-4 h-4 text-blue-500" />
+                  Tipo de Pago
+                </Label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { value: 'all', label: 'Todos' },
+                    { value: 'fixed', label: 'Precio fijo' },
+                    { value: 'hourly', label: 'Por horas' },
+                  ].map(opt => (
+                    <button
+                      key={opt.value}
+                      onClick={() => updateFilter('pricingType', opt.value)}
+                      className={`px-3 py-2 rounded-lg text-sm font-medium border transition-all ${
+                        (filters.pricingType || 'all') === opt.value
+                          ? 'bg-blue-600 text-white border-blue-600'
+                          : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className="space-y-3">
                 <Label className="text-sm font-semibold">Confidencialidad</Label>
                 <div className="space-y-2">

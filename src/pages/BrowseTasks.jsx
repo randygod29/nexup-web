@@ -7,6 +7,7 @@ import TaskFilters from "@/components/tasks/TaskFilters";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import {
   Briefcase,
   Zap,
@@ -14,7 +15,9 @@ import {
   TrendingUp,
   Grid3X3,
   List,
-  Heart
+  Heart,
+  Search,
+  X,
 } from "lucide-react";
 import { CATEGORIES } from "@/utils/categories";
 
@@ -30,6 +33,7 @@ export default function BrowseTasks() {
     maxHours: 100,
     showNda: true,
     publicOnly: false,
+    pricingType: 'all',
   });
   const [viewMode, setViewMode] = useState('grid');
 
@@ -155,6 +159,11 @@ export default function BrowseTasks() {
       result = result.filter(task => task.confidentiality_level === 'public');
     }
 
+    // Pricing type filter
+    if (filters.pricingType && filters.pricingType !== 'all') {
+      result = result.filter(task => task.pricing_type === filters.pricingType);
+    }
+
     // Sorting
     switch (filters.sortBy) {
       case 'payment_high':
@@ -196,13 +205,14 @@ export default function BrowseTasks() {
       maxHours: 100,
       showNda: true,
       publicOnly: false,
+      pricingType: 'all',
     });
   };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
         <div>
           <h1 className="text-3xl font-bold text-slate-900">Buscar Tareas</h1>
           <p className="mt-2 text-slate-600">
@@ -222,8 +232,27 @@ export default function BrowseTasks() {
         )}
       </div>
 
+      {/* Hero Search Bar */}
+      <div className="relative mb-6">
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+        <Input
+          placeholder="Buscar por título, descripción o habilidades..."
+          value={filters.search || ''}
+          onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
+          className="pl-12 h-14 bg-white border-slate-200 rounded-2xl text-base shadow-sm focus:shadow-md transition-shadow"
+        />
+        {filters.search && (
+          <button
+            onClick={() => setFilters(prev => ({ ...prev, search: '' }))}
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
       {/* Quick Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div className="bg-white rounded-xl border border-slate-200/60 p-4 flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
             <Briefcase className="w-5 h-5 text-blue-600" />
@@ -269,7 +298,7 @@ export default function BrowseTasks() {
       </div>
 
       {/* Category Quick-Filter Pills */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-6 scrollbar-hide">
+      <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-4 scrollbar-hide">
         <button
           onClick={() => setFilters(prev => ({ ...prev, category: 'all' }))}
           className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium border transition-all ${
@@ -296,7 +325,7 @@ export default function BrowseTasks() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-2xl border border-slate-200/60 p-6 mb-8">
+      <div className="bg-white rounded-2xl border border-slate-200/60 p-4 mb-4">
         <TaskFilters
           filters={filters}
           onFilterChange={setFilters}
@@ -304,10 +333,66 @@ export default function BrowseTasks() {
         />
       </div>
 
+      {/* Active Filter Chips */}
+      {(() => {
+        const chips = [];
+        if (filters.category && filters.category !== 'all') {
+          const cat = CATEGORIES.find(c => c.value === filters.category);
+          chips.push({ key: 'category', label: cat ? `${cat.icon} ${cat.label}` : filters.category });
+        }
+        if (filters.pricingType && filters.pricingType !== 'all') {
+          chips.push({ key: 'pricingType', label: filters.pricingType === 'fixed' ? '💰 Precio fijo' : '⏱ Por horas' });
+        }
+        if (filters.minPayment > 0) chips.push({ key: 'minPayment', label: `Desde $${filters.minPayment}` });
+        if (filters.maxPayment > 0) chips.push({ key: 'maxPayment', label: `Hasta $${filters.maxPayment}` });
+        if (filters.maxHours < 100) chips.push({ key: 'maxHours', label: `≤${filters.maxHours}h` });
+        if (filters.skills?.length > 0) filters.skills.forEach(s => chips.push({ key: `skill:${s}`, label: s, skillName: s }));
+        if (!filters.showNda) chips.push({ key: 'showNda', label: 'Sin NDA' });
+        if (filters.publicOnly) chips.push({ key: 'publicOnly', label: 'Solo públicas' });
+        if (chips.length === 0) return null;
+        return (
+          <div className="flex flex-wrap items-center gap-2 mb-4">
+            <span className="text-xs text-slate-500 font-medium">Filtros activos:</span>
+            {chips.map(chip => (
+              <button
+                key={chip.key}
+                onClick={() => {
+                  if (chip.key === 'category') setFilters(p => ({ ...p, category: 'all' }));
+                  else if (chip.key === 'pricingType') setFilters(p => ({ ...p, pricingType: 'all' }));
+                  else if (chip.key === 'minPayment') setFilters(p => ({ ...p, minPayment: 0 }));
+                  else if (chip.key === 'maxPayment') setFilters(p => ({ ...p, maxPayment: 0 }));
+                  else if (chip.key === 'maxHours') setFilters(p => ({ ...p, maxHours: 100 }));
+                  else if (chip.key === 'showNda') setFilters(p => ({ ...p, showNda: true }));
+                  else if (chip.key === 'publicOnly') setFilters(p => ({ ...p, publicOnly: false }));
+                  else if (chip.skillName) setFilters(p => ({ ...p, skills: p.skills.filter(s => s !== chip.skillName) }));
+                }}
+                className="flex items-center gap-1.5 px-3 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-full text-sm hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors group"
+              >
+                {chip.label}
+                <X className="w-3 h-3 opacity-60 group-hover:opacity-100" />
+              </button>
+            ))}
+            <button
+              onClick={resetFilters}
+              className="text-xs text-slate-400 hover:text-red-500 transition-colors underline underline-offset-2"
+            >
+              Limpiar todo
+            </button>
+          </div>
+        );
+      })()}
+
       {/* Results Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-4">
         <p className="text-slate-600">
-          <span className="font-semibold text-slate-900">{filteredTasks.length}</span> tareas encontradas
+          {filters.search ? (
+            <>
+              <span className="font-semibold text-slate-900">{filteredTasks.length}</span> resultados para{' '}
+              <span className="font-semibold text-blue-600">"{filters.search}"</span>
+            </>
+          ) : (
+            <><span className="font-semibold text-slate-900">{filteredTasks.length}</span> tareas encontradas</>
+          )}
         </p>
         <div className="flex items-center gap-2">
           <Button

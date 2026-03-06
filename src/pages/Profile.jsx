@@ -509,7 +509,7 @@ export default function Profile() {
 
               {/* Education */}
               <div className="space-y-2">
-                <Label>Education</Label>
+                <Label>Educación</Label>
                 {isEditing || !profile ? (
                   <Input
                     value={formData.education}
@@ -530,7 +530,7 @@ export default function Profile() {
                 {(isEditing || !profile) && (
                   <div className="flex gap-2">
                     <Input
-                      placeholder="Add a skill..."
+                      placeholder="Agregar habilidad..."
                       value={skillInput}
                       onChange={(e) => setSkillInput(e.target.value)}
                       onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addSkill(skillInput))}

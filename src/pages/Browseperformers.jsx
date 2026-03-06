@@ -55,15 +55,14 @@ import {
   X,
   SlidersHorizontal,
   Globe,
-  Sparkles,
-  Shield,
+  Sparkles
 } from "lucide-react";
 
 const skillOptions = [
   "JavaScript", "Python", "React", "Node.js", "TypeScript", "Java", "C++",
-  "Data Analysis", "Machine Learning", "UI/UX Design", "Figma", "Adobe Suite",
-  "Content Writing", "Copywriting", "SEO", "Social Media", "Video Editing",
-  "Translation", "Research", "Excel", "SQL", "AWS", "Docker"
+  "Análisis de Datos", "Machine Learning", "UI/UX Design", "Figma", "Adobe Suite",
+  "Redacción de Contenido", "Copywriting", "SEO", "Redes Sociales", "Edición de Video",
+  "Traducción", "Investigación", "Excel", "SQL", "AWS", "Docker"
 ];
 
 const studentStatuses = {
@@ -458,7 +457,7 @@ export default function BrowsePerformers() {
                     Rating Mínimo
                   </span>
                   <span className="text-amber-600 font-semibold">
-                    {minRating > 0 ? `${minRating}+ â` : 'Cualquiera'}
+                    {minRating > 0 ? `${minRating}+ ★` : 'Cualquiera'}
                   </span>
                 </Label>
                 <Slider
@@ -663,7 +662,7 @@ export default function BrowsePerformers() {
                 key={performer.id} 
                 className="group bg-white rounded-2xl border border-slate-200/60 p-6 hover:shadow-xl hover:border-blue-200 transition-all duration-300 relative"
               >
-                {/* Favorite Button - SIN ANIMACIÃâN DE CARGA */}
+                {/* Favorite Button - SIN ANIMACIÃ“N DE CARGA */}
                 {user && (
                   <button
                     onClick={(e) => {
@@ -689,15 +688,9 @@ export default function BrowsePerformers() {
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex-1 min-w-0 pr-8">
-                    <div className="flex items-center gap-1.5">
-                      <h3 className="font-semibold text-slate-900 truncate">
-                        {performer.display_name}
-                      </h3>
-                      <CheckCircle className="w-3.5 h-3.5 text-green-500 flex-shrink-0" title="Email verificado" />
-                      {performer.phone_verified && (
-                        <Shield className="w-3.5 h-3.5 text-green-500 flex-shrink-0" title="Teléfono verificado" />
-                      )}
-                    </div>
+                    <h3 className="font-semibold text-slate-900 truncate">
+                      {performer.display_name}
+                    </h3>
                     <Badge className={`${status.color} mt-1`}>
                       {status.label}
                     </Badge>
@@ -807,7 +800,7 @@ export default function BrowsePerformers() {
                       {selectedPerformer.rating.toFixed(1)}
                     </span>
                   )}
-                  <span>Ã¢â¬Â¢</span>
+                  <span>â€¢</span>
                   <span>{selectedPerformer?.tasks_completed || 0} tareas</span>
                 </div>
               </div>

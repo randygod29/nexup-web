@@ -101,7 +101,7 @@ export default function ProfileProgress({
       label: 'Portafolio',
       description: 'Muestra ejemplos de tu trabajo',
       icon: LinkIcon,
-      completed: profile?.portfolio_links && profile.portfolio_links.length > 0,
+      completed: profile?.portfolio_items && profile.portfolio_items.length > 0,
       section: 'portfolio',
       priority: 7,
     },

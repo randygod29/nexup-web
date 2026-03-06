@@ -35,7 +35,6 @@ import { PayTaskButton } from "@/components/PaymentDialog";
 import { OpenDisputeButton } from "@/components/DisputeDialog";
 import { ReportButton } from "@/components/ReportDialog";
 // ================================================
-import MilestoneManager from "@/components/MilestoneManager";
 import {
   ArrowLeft,
   Clock,
@@ -153,8 +152,6 @@ export default function TaskDetail() {
   const [showReviewDialog, setShowReviewDialog] = useState(false);
   const [showDeliverDialog, setShowDeliverDialog] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
-  const [showHoursDialog, setShowHoursDialog] = useState(false);
-  const [hoursWorkedInput, setHoursWorkedInput] = useState('');
   const [showPaymentBanner, setShowPaymentBanner] = useState(paymentResult === 'success');
   const [coverLetter, setCoverLetter] = useState('');
   const [proposedAmount, setProposedAmount] = useState('');
@@ -517,7 +514,7 @@ export default function TaskDetail() {
   const canReview = isTaskCompleted && !hasReviewed && (isCompanyOwner || isAssignedPerformer);
   
   // ===== NUEVAS VARIABLES PARA PAGOS =====
-  const needsPayment = isCompanyOwner && task?.status === 'in_progress' && (!task?.payment_status || task?.payment_status === 'unpaid');
+  const needsPayment = isCompanyOwner && (task?.status === 'in_progress' || task?.status === 'under_review') && (!task?.payment_status || task?.payment_status === 'unpaid');
   const isInEscrow = task?.payment_status === 'in_escrow';
   const canOpenDispute = (isCompanyOwner || isAssignedPerformer) && (task?.status === 'in_progress' || task?.status === 'under_review');
   // Puede editar: dueño de empresa + tarea abierta o en progreso sin pago realizado
@@ -752,26 +749,6 @@ export default function TaskDetail() {
             </CardContent>
           </Card>
 
-          {/* ── Entregables / Milestones ── */}
-          {task.has_milestones && (
-            <Card className="border-slate-200/60">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <CheckCircle className="w-5 h-5 text-blue-600" />
-                  Entregables del Proyecto
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-6">
-                <MilestoneManager
-                  taskId={task.id}
-                  isCompanyOwner={isCompanyOwner}
-                  isAssignedPerformer={isAssignedPerformer}
-                  userEmail={user?.email}
-                />
-              </CardContent>
-            </Card>
-          )}
-
           {/* Performer Asignado */}
           {task.assigned_to && (
             <Card className="border-slate-200/60">
@@ -969,45 +946,16 @@ export default function TaskDetail() {
           <Card className="border-slate-200/60 sticky top-6">
             <CardContent className="p-6">
               <div className="space-y-4 mb-6">
-                {/* Precio según tipo */}
-                {task.pricing_type === 'hourly' ? (
-                  <>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-600">Tarifa por hora</span>
-                      <span className="text-2xl font-bold text-slate-900">${task.hourly_rate || 0}/hr</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-600">Horas estimadas</span>
-                      <span className="font-medium">{task.estimated_hours}h</span>
-                    </div>
-                    {task.hours_worked > 0 && (
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-600">Horas trabajadas</span>
-                        <span className="font-semibold text-blue-700">{task.hours_worked}h</span>
-                      </div>
-                    )}
-                    <div className="flex items-center justify-between border-t border-slate-100 pt-3">
-                      <span className="text-slate-600">Total estimado</span>
-                      <span className="font-bold text-emerald-700">
-                        ${((task.hours_worked || task.estimated_hours || 0) * (task.hourly_rate || 0)).toFixed(0)}
-                      </span>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-600">Presupuesto</span>
-                      <span className="text-2xl font-bold text-slate-900">${task.payment_amount || 0}</span>
-                    </div>
-                    {task.estimated_hours && (
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-600">Horas Estimadas</span>
-                        <span className="font-medium">{task.estimated_hours}h</span>
-                      </div>
-                    )}
-                  </>
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-600">Presupuesto</span>
+                  <span className="text-2xl font-bold text-slate-900">${task.payment_amount || 0}</span>
+                </div>
+                {task.estimated_hours && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-600">Horas Estimadas</span>
+                    <span className="font-medium">{task.estimated_hours}h</span>
+                  </div>
                 )}
-
                 <div className="flex items-center justify-between">
                   <span className="text-slate-600">Estado</span>
                   <Badge className={statusColors[task.status]}>
@@ -1044,26 +992,40 @@ export default function TaskDetail() {
               {/* Action Buttons */}
               {isCompanyOwner ? (
                 <div className="space-y-2">
-                  {/* ===== SECCIÓN: APROBAR TRABAJO ===== */}
-                  {canApproveWork && (
-                    <div className="p-4 bg-purple-50 border border-purple-200 rounded-xl space-y-3">
+                  {/* ===== SECCIÓN: ENTREGA (visible siempre que haya entrega) ===== */}
+                  {task.submitted_at && (
+                    <div className={`p-4 rounded-xl space-y-3 ${
+                      task.status === 'under_review'
+                        ? 'bg-purple-50 border border-purple-200'
+                        : task.status === 'completed'
+                        ? 'bg-green-50 border border-green-200'
+                        : 'bg-slate-50 border border-slate-200'
+                    }`}>
                       <div className="text-center">
-                        <FileText className="w-8 h-8 text-purple-600 mx-auto mb-1" />
-                        <p className="font-medium text-purple-800">Trabajo entregado</p>
-                        <p className="text-xs text-purple-600">
-                          {task.submitted_at && `Entregado el ${format(new Date(task.submitted_at), "d 'de' MMM, HH:mm", { locale: es })}`}
+                        <FileText className={`w-8 h-8 mx-auto mb-1 ${
+                          task.status === 'completed' ? 'text-green-600' : 'text-purple-600'
+                        }`} />
+                        <p className={`font-medium ${
+                          task.status === 'completed' ? 'text-green-800' : 'text-purple-800'
+                        }`}>
+                          {task.status === 'completed' ? 'Trabajo aprobado' : 'Trabajo entregado'}
+                        </p>
+                        <p className={`text-xs ${
+                          task.status === 'completed' ? 'text-green-600' : 'text-purple-600'
+                        }`}>
+                          {`Entregado el ${format(new Date(task.submitted_at), "d 'de' MMM, HH:mm", { locale: es })}`}
                         </p>
                       </div>
-                      
-                      {/* Mostrar notas de entrega si existen */}
+
+                      {/* Notas del performer */}
                       {task.delivery_notes && (
-                        <div className="p-2 bg-white rounded border border-purple-100 text-sm">
+                        <div className="p-2 bg-white rounded border border-slate-100 text-sm">
                           <p className="text-xs font-medium text-slate-500 mb-1">Notas del performer:</p>
                           <p className="text-slate-700 whitespace-pre-wrap">{task.delivery_notes}</p>
                         </div>
                       )}
                       {task.delivery_link && (
-                        <div className="p-2 bg-white rounded border border-purple-100 text-sm">
+                        <div className="p-2 bg-white rounded border border-slate-100 text-sm">
                           <p className="text-xs font-medium text-slate-500 mb-1">Enlace de entrega:</p>
                           <a href={task.delivery_link} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline break-all">
                             {task.delivery_link}
@@ -1071,24 +1033,24 @@ export default function TaskDetail() {
                         </div>
                       )}
 
-                      {/* Archivos adjuntos */}
+                      {/* Archivos adjuntos — siempre visibles */}
                       {task.delivery_files && (() => {
                         try {
                           const files = JSON.parse(task.delivery_files);
                           if (files.length === 0) return null;
                           return (
-                            <div className="p-2 bg-white rounded border border-purple-100 text-sm">
+                            <div className="p-2 bg-white rounded border border-slate-100 text-sm">
                               <p className="text-xs font-medium text-slate-500 mb-2">Archivos adjuntos ({files.length}):</p>
                               <div className="space-y-1">
                                 {files.map((file, idx) => {
                                   const isImage = file.type?.startsWith('image/');
                                   return (
-                                    <a 
+                                    <a
                                       key={idx}
                                       href={file.url}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="flex items-center gap-2 p-1.5 rounded hover:bg-purple-50 transition-colors"
+                                      className="flex items-center gap-2 p-1.5 rounded hover:bg-slate-50 transition-colors"
                                     >
                                       {isImage ? (
                                         <ImageIcon className="w-4 h-4 text-blue-500 flex-shrink-0" />
@@ -1106,36 +1068,35 @@ export default function TaskDetail() {
                         } catch { return null; }
                       })()}
 
-                      <Button 
-                        className="w-full bg-green-600 hover:bg-green-700"
-                        onClick={() => approveWorkMutation.mutate()}
-                        disabled={approveWorkMutation.isPending}
-                      >
-                        {approveWorkMutation.isPending ? (
-                          <>
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                            Aprobando...
-                          </>
-                        ) : (
-                          <>
-                            <ThumbsUp className="w-4 h-4 mr-2" />
-                            Aprobar Trabajo
-                          </>
-                        )}
-                      </Button>
-                      <Button 
-                        className="w-full"
-                        variant="outline"
-                        onClick={() => requestRevisionMutation.mutate()}
-                        disabled={requestRevisionMutation.isPending}
-                      >
-                        {requestRevisionMutation.isPending ? (
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        ) : (
-                          <RotateCcw className="w-4 h-4 mr-2" />
-                        )}
-                        Pedir Revision
-                      </Button>
+                      {/* Botones aprobar/revisar — solo cuando está en revisión */}
+                      {canApproveWork && (
+                        <>
+                          <Button
+                            className="w-full bg-green-600 hover:bg-green-700"
+                            onClick={() => approveWorkMutation.mutate()}
+                            disabled={approveWorkMutation.isPending}
+                          >
+                            {approveWorkMutation.isPending ? (
+                              <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Aprobando...</>
+                            ) : (
+                              <><ThumbsUp className="w-4 h-4 mr-2" />Aprobar Trabajo</>
+                            )}
+                          </Button>
+                          <Button
+                            className="w-full"
+                            variant="outline"
+                            onClick={() => requestRevisionMutation.mutate()}
+                            disabled={requestRevisionMutation.isPending}
+                          >
+                            {requestRevisionMutation.isPending ? (
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            ) : (
+                              <RotateCcw className="w-4 h-4 mr-2" />
+                            )}
+                            Pedir Revision
+                          </Button>
+                        </>
+                      )}
                     </div>
                   )}
                   {/* ==================================== */}
@@ -1215,16 +1176,9 @@ export default function TaskDetail() {
 
                   {/* BOTÓN ENTREGAR TRABAJO */}
                   {canSubmitWork && (
-                    <Button
+                    <Button 
                       className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700"
-                      onClick={() => {
-                        if (task.pricing_type === 'hourly') {
-                          setHoursWorkedInput(String(task.estimated_hours || ''));
-                          setShowHoursDialog(true);
-                        } else {
-                          setShowDeliverDialog(true);
-                        }
-                      }}
+                      onClick={() => setShowDeliverDialog(true)}
                     >
                       <Send className="w-4 h-4 mr-2" />
                       Entregar Trabajo
@@ -1513,75 +1467,6 @@ export default function TaskDetail() {
           }}
         />
       )}
-
-      {/* Modal de horas trabajadas — solo para tareas por hora */}
-      <Dialog open={showHoursDialog} onOpenChange={setShowHoursDialog}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Clock className="w-5 h-5 text-blue-600" />
-              Registrar Horas Trabajadas
-            </DialogTitle>
-            <DialogDescription>
-              Esta tarea se paga a ${task?.hourly_rate}/hr. Ingresa las horas reales que trabajaste.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-700">Horas trabajadas *</label>
-              <div className="relative">
-                <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <input
-                  type="number"
-                  step="0.5"
-                  min="0.5"
-                  placeholder={String(task?.estimated_hours || '0')}
-                  value={hoursWorkedInput}
-                  onChange={e => setHoursWorkedInput(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-              <p className="text-xs text-slate-500">Horas estimadas: {task?.estimated_hours}h</p>
-            </div>
-            {hoursWorkedInput && (
-              <div className="p-3 bg-blue-50 border border-blue-100 rounded-lg">
-                <p className="text-sm text-blue-800">
-                  Total a cobrar:{' '}
-                  <strong className="text-blue-900">
-                    ${(Number(hoursWorkedInput) * (task?.hourly_rate || 0)).toFixed(2)}
-                  </strong>
-                  {' '}({hoursWorkedInput}h × ${task?.hourly_rate}/hr)
-                </p>
-              </div>
-            )}
-          </div>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setShowHoursDialog(false)}>
-              Cancelar
-            </Button>
-            <Button
-              className="bg-blue-600 hover:bg-blue-700"
-              disabled={!hoursWorkedInput || Number(hoursWorkedInput) <= 0}
-              onClick={async () => {
-                try {
-                  await base44.entities.Task.update(task.id, {
-                    hours_worked: Number(hoursWorkedInput),
-                    final_amount: Number(hoursWorkedInput) * (task?.hourly_rate || 0),
-                    payment_amount: Number(hoursWorkedInput) * (task?.hourly_rate || 0),
-                  });
-                  queryClient.invalidateQueries({ queryKey: ['task', taskId] });
-                  setShowHoursDialog(false);
-                  setShowDeliverDialog(true);
-                } catch (err) {
-                  console.error('Error guardando horas:', err);
-                }
-              }}
-            >
-              Confirmar y continuar
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       {/* Modal de entrega — componente compartido */}
       <DeliveryModal
