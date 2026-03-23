@@ -91,7 +91,7 @@ import {
 } from "lucide-react";
 
 // ============================================
-// CONFIGURACIÃ“N DE ADMINISTRADORES
+// CONFIGURACIÓN DE ADMINISTRADORES
 // ============================================
 // Agrega aquí los emails de los administradores
 const ADMIN_EMAILS = [
@@ -493,7 +493,7 @@ function OverviewTab() {
 
         <Card className="border-slate-200">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Tasa de Ã‰xito</CardTitle>
+            <CardTitle className="text-sm font-medium text-slate-600">Tasa de Éxito</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-4xl font-bold text-slate-900">
@@ -1734,7 +1734,7 @@ function TransactionsTab() {
 }
 
 // ============================================
-// TAB: CONFIGURACIÃ“N
+// TAB: CONFIGURACIÓN
 // ============================================
 function SettingsTab() {
   const [platformFee, setPlatformFee] = useState('10');

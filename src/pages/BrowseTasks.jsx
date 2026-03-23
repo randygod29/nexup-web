@@ -292,7 +292,7 @@ export default function BrowseTasks() {
             <p className="text-2xl font-bold text-slate-900">
               {tasks.filter(t => (t.estimated_hours || 0) <= 5).length}
             </p>
-            <p className="text-xs text-slate-500">{`Tareas R\u00e1pidas (\u22645h)`}</p>
+            <p className="text-xs text-slate-500">{`Tareas Rápidas (≤5h)`}</p>
           </div>
         </div>
       </div>
@@ -442,7 +442,7 @@ export default function BrowseTasks() {
           <Briefcase className="w-12 h-12 text-slate-300 mx-auto mb-4" />
           <h3 className="text-lg font-semibold text-slate-900 mb-2">No se encontraron tareas</h3>
           <p className="text-slate-600 mb-4">
-            Intenta ajustar los filtros o vuelve m\u00e1s tarde
+            Intenta ajustar los filtros o vuelve más tarde
           </p>
           <Button variant="outline" onClick={resetFilters}>
             Limpiar Filtros

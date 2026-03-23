@@ -46,71 +46,71 @@ const agreementTemplates = [
   {
     id: 'nda-standard',
     type: 'nda',
-    title: 'Standard NDA',
-    description: 'Basic non-disclosure agreement for general tasks',
-    content: `NON-DISCLOSURE AGREEMENT
+    title: 'NDA Estándar',
+    description: 'Acuerdo de confidencialidad básico para tareas generales',
+    content: `ACUERDO DE CONFIDENCIALIDAD (NDA)
 
-This Non-Disclosure Agreement ("Agreement") is entered into as of [DATE] by and between:
+Este Acuerdo de Confidencialidad ("Acuerdo") se celebra a partir de [FECHA] entre:
 
-DISCLOSING PARTY: [COMPANY NAME] ("Company")
-RECEIVING PARTY: [PERFORMER NAME] ("Performer")
+PARTE DIVULGADORA: [NOMBRE DE LA EMPRESA] ("Empresa")
+PARTE RECEPTORA: [NOMBRE DEL PERFORMER] ("Performer")
 
-1. CONFIDENTIAL INFORMATION
-"Confidential Information" means any non-public information disclosed by Company to Performer, including but not limited to:
-- Business strategies and plans
-- Technical data and specifications
-- Product designs and features
-- Customer and client information
-- Financial data and projections
-- Any information marked as "confidential"
+1. INFORMACIÓN CONFIDENCIAL
+"Información Confidencial" significa cualquier información no pública divulgada por la Empresa al Performer, incluyendo pero no limitándose a:
+- Estrategias y planes de negocio
+- Datos técnicos y especificaciones
+- Diseños y características de productos
+- Información de clientes
+- Datos financieros y proyecciones
+- Cualquier información marcada como "confidencial"
 
-2. OBLIGATIONS
-The Performer agrees to:
-- Hold all Confidential Information in strict confidence
-- Not disclose any Confidential Information to third parties
-- Use Confidential Information solely for the purpose of completing the assigned task
-- Return or destroy all Confidential Information upon request or task completion
+2. OBLIGACIONES
+El Performer se compromete a:
+- Mantener toda la Información Confidencial en estricta confidencialidad
+- No divulgar Información Confidencial a terceros
+- Usar la Información Confidencial únicamente para completar la tarea asignada
+- Devolver o destruir toda la Información Confidencial al finalizar la tarea o cuando sea solicitado
 
-3. EXCLUSIONS
-This Agreement does not apply to information that:
-- Was publicly known at the time of disclosure
-- Becomes publicly known through no fault of the Performer
-- Was independently developed by the Performer
+3. EXCLUSIONES
+Este Acuerdo no aplica a información que:
+- Era de conocimiento público al momento de la divulgación
+- Se hizo pública sin culpa del Performer
+- Fue desarrollada de forma independiente por el Performer
 
-4. TERM
-This Agreement shall remain in effect for two (2) years from the date of signing.
+4. VIGENCIA
+Este Acuerdo permanecerá vigente por dos (2) años a partir de la fecha de firma.
 
-5. GOVERNING LAW
-This Agreement shall be governed by applicable law.
+5. LEY APLICABLE
+Este Acuerdo se regirá por la ley aplicable.
 
-By accepting this Agreement, both parties agree to the terms stated above.`
+Al aceptar este Acuerdo, ambas partes aceptan los términos establecidos.`
   },
   {
     id: 'nda-strict',
     type: 'nda',
-    title: 'Strict NDA',
-    description: 'Enhanced NDA with additional protections',
-    content: `STRICT NON-DISCLOSURE AGREEMENT
+    title: 'NDA Estricto',
+    description: 'NDA reforzado con protecciones adicionales',
+    content: `ACUERDO DE CONFIDENCIALIDAD ESTRICTO
 
-This Strict Non-Disclosure Agreement ("Agreement") is a legally binding contract...
+Este Acuerdo de Confidencialidad Estricto ("Acuerdo") es un contrato legalmente vinculante...
 
-[Enhanced version with stricter terms and penalties]`
+[Versión reforzada con términos más estrictos y penalidades]`
   },
   {
     id: 'service-agreement',
     type: 'service',
-    title: 'Service Agreement',
-    description: 'Standard service terms for task completion',
-    content: `SERVICE AGREEMENT
+    title: 'Acuerdo de Servicio',
+    description: 'Términos estándar de servicio para la realización de tareas',
+    content: `ACUERDO DE SERVICIO
 
-This Service Agreement outlines the terms under which the Performer will complete the assigned task...
+Este Acuerdo de Servicio establece los términos bajo los cuales el Performer realizará la tarea asignada...
 
-1. SCOPE OF WORK
-2. DELIVERABLES
-3. PAYMENT TERMS
-4. INTELLECTUAL PROPERTY
-5. WARRANTIES
-6. LIMITATION OF LIABILITY`
+1. ALCANCE DEL TRABAJO
+2. ENTREGABLES
+3. TÉRMINOS DE PAGO
+4. PROPIEDAD INTELECTUAL
+5. GARANTÍAS
+6. LIMITACIÓN DE RESPONSABILIDAD`
   }
 ];
 

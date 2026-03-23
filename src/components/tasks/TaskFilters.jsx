@@ -155,7 +155,7 @@ export default function TaskFilters({ filters, onFilterChange, onReset }) {
           </SheetTrigger>
           <SheetContent
             side="right"
-            className="w-full sm:max-w-md flex flex-col h-full"
+            className="w-full sm:max-w-lg flex flex-col h-full"
           >
             <SheetHeader className="flex-shrink-0">
               <SheetTitle className="flex items-center justify-between">
@@ -167,7 +167,7 @@ export default function TaskFilters({ filters, onFilterChange, onReset }) {
               </SheetTitle>
             </SheetHeader>
 
-            <div className="flex-1 overflow-y-auto mt-6 space-y-7 pb-8 pr-1">
+            <div className="flex-1 overflow-y-auto mt-6 space-y-8 pb-8 pr-2">
               {/* Rango de pago */}
               <div className="space-y-3">
                 <Label className="text-sm font-semibold flex items-center gap-2">

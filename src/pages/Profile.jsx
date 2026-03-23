@@ -375,7 +375,7 @@ export default function Profile() {
           <Card className="border-slate-200/60">
             <CardContent className="p-4 text-center">
               <div className="text-2xl font-bold text-slate-900">{profile.level || 1}</div>
-              <div className="text-sm text-slate-500">Level</div>
+              <div className="text-sm text-slate-500">Nivel</div>
             </CardContent>
           </Card>
           <Card className="border-slate-200/60">
@@ -390,13 +390,13 @@ export default function Profile() {
           <Card className="border-slate-200/60">
             <CardContent className="p-4 text-center">
               <div className="text-2xl font-bold text-slate-900">{profile.tasks_completed || 0}</div>
-              <div className="text-sm text-slate-500">Tasks Done</div>
+              <div className="text-sm text-slate-500">Completadas</div>
             </CardContent>
           </Card>
           <Card className="border-slate-200/60">
             <CardContent className="p-4 text-center">
               <div className="text-2xl font-bold text-emerald-600">${profile.total_earned || 0}</div>
-              <div className="text-sm text-slate-500">Earned</div>
+              <div className="text-sm text-slate-500">Ganado</div>
             </CardContent>
           </Card>
         </div>
@@ -432,7 +432,7 @@ export default function Profile() {
                 <div className="flex-1 space-y-4">
                   <div className="grid md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label>Display Name</Label>
+                      <Label>Nombre</Label>
                       {isEditing || !profile ? (
                         <Input
                           value={formData.display_name}
@@ -444,7 +444,7 @@ export default function Profile() {
                       )}
                     </div>
                     <div className="space-y-2">
-                      <Label>Status</Label>
+                      <Label>Estado</Label>
                       {isEditing || !profile ? (
                         <Select
                           value={formData.student_status}
@@ -485,7 +485,7 @@ export default function Profile() {
 
               {/* Email (read-only) */}
               <div className="space-y-2">
-                <Label>Email</Label>
+                <Label>Correo electrónico</Label>
                 <div className="flex items-center gap-2 text-slate-600">
                   <Mail className="w-4 h-4" />
                   {user.email}
@@ -526,11 +526,11 @@ export default function Profile() {
 
               {/* Skills */}
               <div className="space-y-3">
-                <Label>Skills</Label>
+                <Label>Habilidades</Label>
                 {(isEditing || !profile) && (
                   <div className="flex gap-2">
                     <Input
-                      placeholder="Agregar habilidad..."
+                      placeholder="Add a skill..."
                       value={skillInput}
                       onChange={(e) => setSkillInput(e.target.value)}
                       onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addSkill(skillInput))}

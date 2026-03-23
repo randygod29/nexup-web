@@ -6,7 +6,7 @@ import { base44 } from "@/api/base44Client";
  * Este servicio verifica las condiciones para otorgar badges
  * y los asigna automáticamente cuando se cumplen los requisitos.
  * 
- * CATEGORÃAS VÃLIDAS (según Supabase):
+ * CATEGORÍAS VÁLIDAS (según Supabase):
  * - milestone: Hitos de cantidad (tareas completadas)
  * - quality: Calidad del trabajo (reseñas)
  * - achievement: Logros generales (ganancias, niveles, perfil)
@@ -16,7 +16,7 @@ import { base44 } from "@/api/base44Client";
  */
 
 // =====================================================
-// DEFINICIÃ“N DE BADGES Y SUS CONDICIONES
+// DEFINICIÓN DE BADGES Y SUS CONDICIONES
 // Los códigos deben coincidir exactamente con la BD
 // =====================================================
 
@@ -228,7 +228,7 @@ export const BADGE_DEFINITIONS = {
 };
 
 // =====================================================
-// CONFIGURACIÃ“N DE XP Y NIVELES
+// CONFIGURACIÓN DE XP Y NIVELES
 // =====================================================
 
 export const LEVEL_CONFIG = {
@@ -286,6 +286,7 @@ export const BadgeService = {
       const profile = profiles[0];
       
       if (!profile) {
+        console.log('No se encontró perfil para:', userEmail);
         return [];
       }
 
@@ -327,6 +328,7 @@ export const BadgeService = {
               });
             } catch (err) {
               if (err.message?.includes('duplicate') || err.message?.includes('unique')) {
+                console.log(`Badge ${badge.code} ya existe para ${userEmail}, skip.`);
                 continue;
               }
               throw err;
@@ -340,6 +342,7 @@ export const BadgeService = {
             await this.notifyBadgeEarned(userEmail, badge);
 
             newBadges.push(badge);
+            console.log(`Badge otorgado: ${badge.name} a ${userEmail}`);
           }
         }
       }
@@ -509,7 +512,7 @@ export const BadgeService = {
   },
 
   // =====================================================
-  // MÃ‰TODOS DE CONVENIENCIA
+  // MÉTODOS DE CONVENIENCIA
   // =====================================================
 
   /**

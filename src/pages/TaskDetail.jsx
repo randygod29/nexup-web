@@ -746,6 +746,40 @@ export default function TaskDetail() {
                   </div>
                 </div>
               )}
+
+              {/* Archivos adjuntos de referencia */}
+              {task.task_files && (() => {
+                try {
+                  const files = JSON.parse(task.task_files);
+                  if (!Array.isArray(files) || files.length === 0) return null;
+                  return (
+                    <div className="mt-6">
+                      <h3 className="text-lg font-semibold text-slate-900 mb-3 flex items-center gap-2">
+                        <Paperclip className="w-5 h-5 text-slate-500" />
+                        Archivos de Referencia ({files.length})
+                      </h3>
+                      <div className="space-y-2">
+                        {files.map((file, idx) => (
+                          <a
+                            key={idx}
+                            href={file.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg hover:bg-blue-50 transition-colors group"
+                          >
+                            <FileText className="w-5 h-5 text-blue-500 flex-shrink-0" />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-medium text-slate-700 group-hover:text-blue-600 truncate">{file.name}</p>
+                              {file.size && <p className="text-xs text-slate-400">{(file.size / 1024).toFixed(1)} KB</p>}
+                            </div>
+                            <Download className="w-4 h-4 text-slate-400 group-hover:text-blue-500 flex-shrink-0" />
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                } catch { return null; }
+              })()}
             </CardContent>
           </Card>
 

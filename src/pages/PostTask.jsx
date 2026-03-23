@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
+import { base44, supabase } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,7 +39,10 @@ import {
   Loader2,
   CheckCircle,
   AlertTriangle,
-  ShieldAlert
+  ShieldAlert,
+  Paperclip,
+  Trash2,
+  FileText,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -105,6 +108,9 @@ export default function PostTask() {
     { title: '', description: '', amount: '', due_date: '' },
   ]);
 
+  // Archivos adjuntos de referencia
+  const [taskFiles, setTaskFiles] = useState([]);
+
   const { data: user } = useQuery({
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me(),
@@ -156,6 +162,38 @@ export default function PostTask() {
       return base44.entities.Task.create(taskData);
     },
     onSuccess: async (createdTask) => {
+      // Subir archivos adjuntos si hay
+      if (taskFiles.length > 0) {
+        try {
+          const uploadedFiles = [];
+          for (const file of taskFiles) {
+            const fileName = `tasks/${createdTask.id}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+            const { error } = await supabase.storage
+              .from('task-files')
+              .upload(fileName, file, { upsert: true });
+            if (!error) {
+              const { data: urlData } = supabase.storage
+                .from('task-files')
+                .getPublicUrl(fileName);
+              uploadedFiles.push({
+                name: file.name,
+                url: urlData.publicUrl,
+                size: file.size,
+                type: file.type,
+              });
+            }
+          }
+          if (uploadedFiles.length > 0) {
+            await supabase
+              .from('tasks')
+              .update({ task_files: JSON.stringify(uploadedFiles) })
+              .eq('id', createdTask.id);
+          }
+        } catch (err) {
+          console.warn("Error subiendo archivos:", err.message);
+        }
+      }
+
       // Si la tarea usa milestones, crearlos en Supabase
       if (formData.has_milestones && milestoneItems.length > 0) {
         const validMilestones = milestoneItems.filter(m => m.title && m.amount);
@@ -793,6 +831,64 @@ export default function PostTask() {
                     />
                   </div>
                 )}
+
+                <div className="space-y-3">
+                  <Label className="flex items-center gap-2">
+                    <Paperclip className="w-4 h-4 text-slate-500" />
+                    Archivos de Referencia
+                    <span className="text-slate-400 font-normal text-sm">(opcional)</span>
+                  </Label>
+                  <p className="text-sm text-slate-500">
+                    Sube documentos, imágenes o archivos que los performers necesiten para entender la tarea.
+                  </p>
+                  
+                  <div className="border-2 border-dashed border-slate-200 rounded-xl p-6 text-center hover:border-blue-300 transition-colors">
+                    <input
+                      type="file"
+                      multiple
+                      id="task-files-input"
+                      className="hidden"
+                      onChange={(e) => {
+                        const newFiles = Array.from(e.target.files || []);
+                        setTaskFiles(prev => [...prev, ...newFiles]);
+                        e.target.value = '';
+                      }}
+                    />
+                    <label htmlFor="task-files-input" className="cursor-pointer">
+                      <Paperclip className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                      <p className="text-sm font-medium text-slate-600">
+                        Clic para seleccionar archivos
+                      </p>
+                      <p className="text-xs text-slate-400 mt-1">
+                        PDF, imágenes, documentos — máx. 10MB por archivo
+                      </p>
+                    </label>
+                  </div>
+
+                  {taskFiles.length > 0 && (
+                    <div className="space-y-2">
+                      {taskFiles.map((file, idx) => (
+                        <div key={idx} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <FileText className="w-4 h-4 text-blue-500 flex-shrink-0" />
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium text-slate-700 truncate">{file.name}</p>
+                              <p className="text-xs text-slate-400">{(file.size / 1024).toFixed(1)} KB</p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setTaskFiles(prev => prev.filter((_, i) => i !== idx))}
+                            className="p-1 hover:bg-slate-200 rounded text-slate-400 hover:text-red-500 transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ))}
+                      <p className="text-xs text-slate-400">{taskFiles.length} archivo{taskFiles.length > 1 ? 's' : ''} seleccionado{taskFiles.length > 1 ? 's' : ''}</p>
+                    </div>
+                  )}
+                </div>
 
                 <div className="space-y-3">
                   <Label>Destacar tu Tarea</Label>

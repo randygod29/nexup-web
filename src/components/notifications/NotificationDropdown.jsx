@@ -135,7 +135,7 @@ export default function NotificationDropdown() {
           )}
         </div>
 
-        {/* Notifications List - Ãrea con scroll limitado */}
+        {/* Notifications List - Área con scroll limitado */}
         <div className="max-h-[320px] overflow-y-auto">
           {isLoading ? (
             <div className="p-4 text-center text-slate-500">

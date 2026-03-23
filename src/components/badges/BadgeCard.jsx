@@ -81,7 +81,7 @@ const rarityConfig = {
   'common': { label: 'Común', color: 'bg-slate-100 text-slate-700' },
   'uncommon': { label: 'Poco Común', color: 'bg-green-100 text-green-700' },
   'rare': { label: 'Raro', color: 'bg-blue-100 text-blue-700' },
-  'epic': { label: 'Ã‰pico', color: 'bg-purple-100 text-purple-700' },
+  'epic': { label: 'Épico', color: 'bg-purple-100 text-purple-700' },
   'legendary': { label: 'Legendario', color: 'bg-amber-100 text-amber-700' }
 };
 

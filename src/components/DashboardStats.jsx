@@ -316,7 +316,7 @@ export function TasksChart({ tasks = [], applications = [] }) {
               </div>
               Actividad Semanal
             </CardTitle>
-            <CardDescription>Ãltimas 4 semanas</CardDescription>
+            <CardDescription>Últimas 4 semanas</CardDescription>
           </div>
         </div>
       </CardHeader>
@@ -691,7 +691,7 @@ export function PerformanceStats({ profile, tasks = [], reviews = [] }) {
           <div className="p-3 rounded-xl bg-violet-50 border border-violet-100">
             <div className="flex items-center gap-2 mb-1">
               <Star className="w-4 h-4 text-violet-600" />
-              <span className="text-xs text-violet-600 font-medium">Reseñas 5★</span>
+              <span className="text-xs text-violet-600 font-medium">Reseñas 5â˜…</span>
             </div>
             <p className="text-2xl font-bold text-violet-700">{stats.fiveStarReviews}</p>
           </div>

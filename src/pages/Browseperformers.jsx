@@ -662,7 +662,7 @@ export default function BrowsePerformers() {
                 key={performer.id} 
                 className="group bg-white rounded-2xl border border-slate-200/60 p-6 hover:shadow-xl hover:border-blue-200 transition-all duration-300 relative"
               >
-                {/* Favorite Button - SIN ANIMACIÃ“N DE CARGA */}
+                {/* Favorite Button - SIN ANIMACIÓN DE CARGA */}
                 {user && (
                   <button
                     onClick={(e) => {
